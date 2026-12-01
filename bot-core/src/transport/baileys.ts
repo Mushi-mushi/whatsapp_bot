@@ -2,6 +2,7 @@ import makeWASocket, {
   DisconnectReason,
   downloadMediaMessage,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   useMultiFileAuthState,
   type Chat,
   type Contact,
@@ -234,7 +235,9 @@ export class BaileysTransport implements Transport {
     this.contacts.hydrate(this.opts.loadContacts);
 
     const { state, saveCreds } = await useMultiFileAuthState(this.opts.authDir);
-    const { version } = await fetchLatestBaileysVersion();
+    // The live WA Web version is authoritative; the version bundled in the Baileys
+    // repo can lag and WhatsApp rejects stale clients with 405 (client_too_old).
+    const { version } = await fetchLatestWaWebVersion({}).catch(() => fetchLatestBaileysVersion());
     if (this.stopped) return;
 
     const sock = makeWASocket({
