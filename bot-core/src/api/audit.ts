@@ -14,6 +14,7 @@ const ACTIONS: Record<string, AuditAction> = {
   "POST /api/usage/reset": "usage.reset",
   "POST /api/billing/charges": "billing.charge",
   "POST /api/billing/payments": "billing.payment",
+  "POST /api/mutes/cancel": "mute.cancel",
   "PUT /api/config": "config.save",
   "PUT /api/pets/:chatId": "pet.update",
   "POST /api/pets/:chatId/request": "pet.request",
@@ -65,7 +66,7 @@ export function registerAudit(app: FastifyInstance, store: AuditStore, apiToken?
       const body = object(req.body);
       if (typeof body.senderId === "string") return opaque("billing", body.senderId);
     }
-    if (action.startsWith("discipline.")) {
+    if (action.startsWith("discipline.") || action === "mute.cancel") {
       const body = object(req.body);
       if (typeof body.chatId === "string" && typeof body.senderId === "string") {
         return opaque("player", JSON.stringify([body.chatId, body.senderId]));

@@ -18,6 +18,7 @@ import { RuntimeState } from "../src/state/runtime.js";
 import { ProfileService } from "../src/handlers/profiles/service.js";
 import { PetService } from "../src/pets/service.js";
 import { PetStore } from "../src/pets/store.js";
+import { petPortrait } from "../src/pets/art.js";
 import type { Transport } from "../src/transport/types.js";
 import { AskQuotaStore } from "../src/state/ask-quota.js";
 import { InteractionStore } from "../src/state/interactions.js";
@@ -38,8 +39,8 @@ const legacyCommands = {
   "bot.profile": "profile", "bot.seen": "seen", "bot.whoami": "whoami",
   "bot.tell": "tell", "bot.remind": "remind", "bot.karma": "karma",
   "bot.translate": "translate", "bot.tldr": "tldr", "bot.roll": "roll",
-  "bot.trivia": "trivia", "bot.paint": "paint", "bot.film": "film",
-  "bot.instadelete": "instadelete", "bot.pet": "pet", "bot.services": "services",
+  "bot.trivia": "trivia", "bot.fieldwork": "fieldwork", "bot.paint": "paint", "bot.film": "film",
+  "bot.instadelete": "instadelete", "bot.pet": "pet", "bot.disappointed": "disappointed", "bot.services": "services",
   "bot.billing": "billing",
   "bot.cost": "cost", "bot.mute": "mute",
   "bot.achievements": "achievements",
@@ -86,15 +87,16 @@ function setup() {
 
 function context(text: string, commands: Record<string, string> = DEFAULT_CONFIG.commands, config: Partial<BotConfig> = {}) {
   const sendText = vi.fn<Transport["sendText"]>().mockResolvedValue(undefined);
+  const sendImage = vi.fn<Transport["sendImage"]>().mockResolvedValue(undefined);
   const ctx = new Context({
     chatId: "chat@g.us", chatName: "Group", senderId: "alice", senderName: "Alice",
     senderPhone: "123456789", messageId: "message", fromMe: false, isGroup: true,
     text, kind: "text", timestamp: Date.now(), raw: { key: {} },
   }, {
-    transport: { sendText } as Transport,
+    transport: { sendText, sendImage } as Transport,
     getConfig: () => ({ ...DEFAULT_CONFIG, ...config, commands }),
   });
-  return { ctx, sendText };
+  return { ctx, sendText, sendImage };
 }
 
 describe("command catalogue", () => {
@@ -102,6 +104,19 @@ describe("command catalogue", () => {
     expect(defaultCommands()).toEqual(legacyCommands);
     expect(Object.entries(defaultCommands())).toEqual(Object.entries(legacyCommands));
     expect(DEFAULT_CONFIG.commands).toEqual(legacyCommands);
+  });
+
+  it("sends a disappointed pet reaction for bot.disappointed", async () => {
+    const { bot, registry, jobs } = setup();
+    const commands = { "bot.disappointed": "disappointed" };
+    registerConfiguredCommands(bot, commands, registry, jobs, vi.fn());
+    const { ctx, sendImage } = context("bot.disappointed", commands);
+
+    await bot.handle(ctx);
+
+    expect(sendImage).toHaveBeenCalledOnce();
+    expect(sendImage.mock.calls[0][1]).toEqual(await petPortrait(0, false, "bird", true));
+    expect(sendImage.mock.calls[0][2]).toContain("Bot.disappointed");
   });
 
   it("has unique routable aliases and complete metadata for every implemented command", () => {
@@ -160,7 +175,19 @@ describe("command catalogue", () => {
     db.prepare("INSERT INTO kv VALUES ('config', ?)").run(JSON.stringify({ ...DEFAULT_CONFIG, commands }));
     db.prepare("INSERT INTO kv VALUES ('config_version', '16')").run();
     expect(configStore.load().commands).toMatchObject({ "bot.billing": "billing", ...commands });
-    expect(db.prepare("SELECT value FROM kv WHERE key = 'config_version'").get()).toEqual({ value: "19" });
+    expect(db.prepare("SELECT value FROM kv WHERE key = 'config_version'").get()).toEqual({ value: "21" });
+  });
+
+  it("backfills bot.disappointed for version 20 configurations without replacing custom aliases", () => {
+    const { db, configStore } = setup();
+    const commands = Object.fromEntries(Object.entries(DEFAULT_CONFIG.commands)
+      .filter(([trigger]) => trigger !== "bot.disappointed"));
+    commands["bot.custom"] = "roll";
+    db.prepare("INSERT INTO kv VALUES ('config', ?)").run(JSON.stringify({ ...DEFAULT_CONFIG, commands }));
+    db.prepare("INSERT INTO kv VALUES ('config_version', '20')").run();
+
+    expect(configStore.load().commands).toEqual({ ...commands, "bot.disappointed": "disappointed" });
+    expect(db.prepare("SELECT value FROM kv WHERE key = 'config_version'").get()).toEqual({ value: "21" });
   });
 });
 

@@ -81,6 +81,28 @@ async function receive(
   return received[0];
 }
 
+describe("incoming message classification", () => {
+  it("accepts valid one-time locations and ignores invalid or live locations", async () => {
+    const { transport, socket } = await setup();
+    const valid = message("group@g.us");
+    valid.message = {
+      locationMessage: { degreesLatitude: 48.8566, degreesLongitude: 2.3522 },
+    };
+    expect(await receive(transport, socket, valid)).toMatchObject({
+      kind: "location",
+      location: { latitude: 48.8566, longitude: 2.3522 },
+    });
+
+    const invalid = message("group@g.us");
+    invalid.message = { locationMessage: { degreesLatitude: 91, degreesLongitude: 2 } };
+    expect(await receive(transport, socket, invalid)).toMatchObject({ kind: "other", location: undefined });
+
+    const live = message("group@g.us");
+    live.message = { liveLocationMessage: { degreesLatitude: 48.8566, degreesLongitude: 2.3522 } };
+    expect(await receive(transport, socket, live)).toMatchObject({ kind: "other", location: undefined });
+  });
+});
+
 describe("WhatsApp identity resolution", () => {
   it("learns nameless message aliases durably, resolves missing PN hints and keeps raw reply addresses", async () => {
     const db = openDatabase(":memory:");

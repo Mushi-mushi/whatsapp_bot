@@ -4,7 +4,12 @@ export type {
   ChatIdentity, ConnectionState, ConnectionHealth, Status as ConnectionStatus,
 } from "../../../shared/api.js";
 
-export type MessageKind = "text" | "audio" | "image" | "video" | "sticker" | "other";
+export type MessageKind = "text" | "audio" | "image" | "video" | "sticker" | "location" | "other";
+
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
+}
 
 export interface IncomingMessage {
   chatId: string;
@@ -22,6 +27,7 @@ export interface IncomingMessage {
   isGroup: boolean;
   text: string | null;
   kind: MessageKind;
+  location?: GeoPoint;
   timestamp: number;
   raw: WAMessage;
 }

@@ -14,6 +14,7 @@ import { MemoryCard } from "@/components/MemoryCard";
 import { ProfilesCard } from "@/components/ProfilesCard";
 import { PetsCard } from "@/components/PetsCard";
 import { DisciplineCard } from "@/components/DisciplineCard";
+import { MutesCard } from "@/components/MutesCard";
 import { OperationsCard } from "@/components/OperationsCard";
 import { RemindersCard } from "@/components/RemindersCard";
 import { PendingTellsCard } from "@/components/PendingTellsCard";
@@ -276,6 +277,7 @@ function Dashboard() {
             <Button variant="outline" disabled={chatsQuery.isFetching} onClick={() => void chatsQuery.refetch()}>Retry chat list</Button>
           </div>}
           <DisciplineCard chats={chatsQuery.data?.chats ?? []} />
+          <MutesCard />
         </div>
       )}
 

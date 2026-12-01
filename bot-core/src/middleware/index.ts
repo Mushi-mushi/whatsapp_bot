@@ -68,7 +68,7 @@ export function ignoreOwn(runtime: RuntimeState, people?: SeenActivityStore): Mi
     const prefix = ctx.config.botReplyPrefix?.trim();
     if (prefix && ctx.text.trimStart().startsWith(prefix)) return;
     const chat = people?.canonical(chatKey(ctx.msg)) ?? chatKey(ctx.msg);
-    const gameActive = [...runtime.triviaGames.keys(), ...runtime.insultGames.keys()].some((id) =>
+    const gameActive = [...runtime.triviaGames.keys(), ...runtime.insultGames.keys(), ...runtime.fieldworkGames.keys()].some((id) =>
       (people?.canonical(id) ?? id) === chat);
     if (!extractCommandToken(ctx.text) && !gameActive) return;
     await next();

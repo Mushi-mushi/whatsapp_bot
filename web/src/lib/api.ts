@@ -11,6 +11,7 @@ import type {
   FailedDeliveriesResponse, DeliveryHistoryResponse, DeliveryRetryRequest, DeliveryRetryResponse,
   AuditResponse, LeaderboardsResponse,
   BillingResponse, BillingChargeRequest, BillingChargeResponse,
+  MutesResponse, MuteCancelRequest, MuteCancelResponse,
 } from "../../../shared/api.js";
 export type {
   BotConfig, ConfigSnapshot, Status, ConnectionState, ConnectionHealth,
@@ -22,6 +23,7 @@ export type {
   FailedDelivery, FailedDeliveriesResponse, DeliveryHistoryResponse, DeliveryRetryRequest,
   AuditEntry, AuditResponse,
   BillingCustomer, BillingResponse,
+  ActiveMute, MutesResponse,
   LeaderboardEntry, TrophyEntry, TrophyHistoryEntry, ChatParticipantEntry, ChatLeaderboards, LeaderboardsResponse,
 } from "../../../shared/api.js";
 
@@ -74,6 +76,11 @@ async function json<T>(res: Response): Promise<T> {
 }
 
 export const api = {
+  getMutes: () => fetch("/api/mutes", { headers: authHeaders(), cache: "no-store" }).then(json<MutesResponse>),
+  cancelMute: (request: MuteCancelRequest) =>
+    fetch("/api/mutes/cancel", {
+      method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(request),
+    }).then(json<MuteCancelResponse>),
   getTriviaSettings: () => fetch("/api/trivia/settings", { headers: authHeaders(), cache: "no-store" }).then(json<TriviaSettingsResponse>),
   banTriviaCategory: (request: TriviaBanRequest) =>
     fetch("/api/trivia/bans", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(request) })

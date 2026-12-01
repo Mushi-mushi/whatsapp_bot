@@ -38,6 +38,7 @@ import type {
   ReminderCreateRequest, ReminderUpdateRequest, ReminderMutationResponse, ReminderCancelResponse,
   TellCancelResponse, SuggestionDeleteResponse, DeliveryRetryResponse,
   LeaderboardsResponse, BillingResponse, BillingChargeResponse,
+  MutesResponse, MuteCancelResponse,
 } from "../../../shared/api.js";
 
 export interface ApiDeps {
@@ -354,6 +355,32 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
   const canonicalTarget = (jid: string): string => {
     return contactDirectory().canonical(jid);
   };
+  app.get("/api/mutes", async (_req, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const sampledAt = Date.now();
+    const chats = new Map(deps.knownChats.list().map((chat) => [chat.id, chat.name]));
+    return {
+      sampledAt,
+      mutes: deps.interactions.listMutes(sampledAt).map((mute) => ({
+        ...mute, chatName: chats.get(mute.chatId) ?? resolveName(mute.chatId),
+        displayName: resolveName(mute.senderId),
+      })),
+    } satisfies MutesResponse;
+  });
+  app.post("/api/mutes/cancel", async (req, reply) => {
+    const parsed = z.object({
+      chatId: z.string().trim().regex(/^[^\s@]+@(g\.us|s\.whatsapp\.net|lid)$/),
+      senderId: z.string().trim().regex(/^\d+(?::\d+)?@(s\.whatsapp\.net|lid)$/),
+      expectedUntil: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    }).strict().safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ ok: false, error: "A valid chat, player JID and mute expiry are required." });
+    const { chatId, senderId, expectedUntil } = parsed.data;
+    const cancelled = deps.interactions.cancelMute(chatId, senderId, expectedUntil, (chat, sender) => {
+      deps.outbox.enqueue(chat, `Root override: mute cancelled for ${resolveName(sender) ?? sender}. The mute penalty is lifted.`);
+    });
+    if (!cancelled) return reply.code(409).send({ ok: false, error: "This mute changed, expired or was already cancelled. Refresh the active mutes before trying again." });
+    return { ok: true, announcementQueued: true } satisfies MuteCancelResponse;
+  });
   const disciplineView = (now = Date.now()): DisciplinePlayer[] => {
     const chats = new Map(deps.knownChats.list().map((c) => [c.id, c.name]));
     return deps.discipline.listActive(now).map((e) => ({

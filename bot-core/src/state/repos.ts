@@ -22,7 +22,9 @@ const CONFIG_VERSION_KEY = "config_version";
 // v17 adds the free bot.billing joke bill.
 // v18 adds bot.cost and debt-powered bot.mute.
 // v19 adds per-chat achievements.
-const CONFIG_VERSION = 19;
+// v20 adds the Pocket Expedition group game.
+// v21 adds the bot.disappointed reaction command.
+const CONFIG_VERSION = 21;
 
 // Config persisted as a single JSON row, validated through the zod schema on read/write.
 export class ConfigStore {

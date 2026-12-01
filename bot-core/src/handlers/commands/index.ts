@@ -48,6 +48,7 @@ import type { ProfileService } from "../profiles/service.js";
 import type { ConfigController } from "../../config/controller.js";
 import type { PetService } from "../../pets/service.js";
 import { makePet } from "./pet.js";
+import { disappointed } from "./disappointed.js";
 import { makeServices } from "./services.js";
 import type { AskQuotaStore } from "../../state/ask-quota.js";
 import type { InteractionStore } from "../../state/interactions.js";
@@ -56,6 +57,7 @@ import { cost } from "./cost.js";
 import { makeMute } from "./mute.js";
 import type { AchievementStore } from "../../state/achievements.js";
 import { makeAchievements } from "./achievements.js";
+import { makeFieldwork } from "./fieldwork.js";
 
 export interface CommandDeps {
   runtime: RuntimeState;
@@ -116,9 +118,11 @@ export function buildCommandRegistry(deps: CommandDeps): CommandRegistry {
     instadelete: makeInstaDelete(deps.settings),
     services: makeServices(deps.settings),
     pet: makePet(deps.pets, deps.achievements),
+    disappointed,
     billing: makeBilling(deps.interactions, deps.seenActivity),
     cost,
     mute: makeMute(deps.interactions, deps.seenActivity, deps.achievements),
     achievements: makeAchievements(deps.achievements),
+    fieldwork: makeFieldwork(deps.runtime),
   };
 }

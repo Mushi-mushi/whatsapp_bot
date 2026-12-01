@@ -39,6 +39,23 @@ afterEach(() => {
 });
 
 describe("shared API wire contracts", () => {
+  it("reads active mutes without caching and sends authenticated versioned cancellation requests", async () => {
+    const data = { mutes: [], sampledAt: 100 };
+    fetcher.mockResolvedValue(Response.json(data));
+    expect(await api.getMutes()).toEqual(data);
+    expect(fetcher.mock.calls[0][0]).toBe("/api/mutes");
+    expect(fetcher.mock.calls[0][1]?.cache).toBe("no-store");
+    expect(new Headers(fetcher.mock.calls[0][1]?.headers).has("Authorization")).toBe(true);
+    const request = { chatId: "group@g.us", senderId: "123@s.whatsapp.net", expectedUntil: 1000 };
+    fetcher.mockResolvedValue(Response.json({ ok: true, announcementQueued: true }));
+    expect(await api.cancelMute(request)).toEqual({ ok: true, announcementQueued: true });
+    expect(fetcher.mock.calls[1][0]).toBe("/api/mutes/cancel");
+    expect(fetcher.mock.calls[1][1]?.method).toBe("POST");
+    expect(new Headers(fetcher.mock.calls[1][1]?.headers).has("Authorization")).toBe(true);
+    expect(JSON.parse(fetcher.mock.calls[1][1]?.body as string)).toEqual(request);
+    fetcher.mockResolvedValue(Response.json({ error: "Mute changed" }, { status: 409 }));
+    await expect(api.cancelMute(request)).rejects.toMatchObject({ status: 409, message: "Mute changed" });
+  });
   it("fetches paginated audit metadata with authentication/no caching and propagates read errors", async () => {
     const result = { entries: [], total: 0, page: 2, pageSize: 50, sampledAt: 100, retentionDays: 90, maxEntries: 10000 };
     fetcher.mockResolvedValue(Response.json(result));

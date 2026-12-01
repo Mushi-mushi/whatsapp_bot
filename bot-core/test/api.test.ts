@@ -128,6 +128,89 @@ describe("trivia category bans API", () => {
   });
 });
 
+describe("mute cancellation API", () => {
+  const headers = { authorization: "Bearer test-token" };
+  const chatId = "group@g.us";
+  const senderId = "34600000001@s.whatsapp.net";
+
+  it("lists active mutes and cancels only the selected chat across verified aliases without changing debt or sleep", async () => {
+    const { app, deps, interactions, discipline, db } = await setup();
+    const lid = "987654321@lid";
+    deps.contacts.upsertMany([{ jid: lid, phone: senderId, name: "Alice" }]);
+    deps.knownChats.upsert([{ id: chatId, name: "Friends" }]);
+    interactions.addDebt(senderId, 1000);
+    const now = Date.now();
+    const until = now + 60_000;
+    db.prepare("INSERT INTO user_mutes VALUES (?, ?, ?)").run(chatId, lid, until - 1000);
+    db.prepare("INSERT INTO user_mutes VALUES (?, ?, ?)").run(chatId, senderId, until);
+    db.prepare("INSERT INTO user_mutes VALUES (?, ?, ?)").run("other@g.us", senderId, until);
+    db.prepare("INSERT INTO user_mutes VALUES (?, ?, ?)").run("expired@g.us", senderId, now - 1);
+    discipline.putToSleep(chatId, senderId, until);
+    const list = await app.inject({ method: "GET", url: "/api/mutes", headers });
+    expect(list.statusCode).toBe(200);
+    expect(list.headers["cache-control"]).toBe("no-store");
+    expect(list.json().mutes).toHaveLength(2);
+    expect(list.json().mutes).toContainEqual({
+      chatId, senderId, until, chatName: "Friends", displayName: "Alice",
+    });
+    const cancel = await app.inject({ method: "POST", url: "/api/mutes/cancel", headers,
+      payload: { chatId, senderId: lid, expectedUntil: until } });
+    expect(cancel.statusCode).toBe(200);
+    expect(cancel.json()).toEqual({ ok: true, announcementQueued: true });
+    expect(interactions.muteUntil(chatId, lid)).toBe(0);
+    expect(interactions.muteUntil("other@g.us", senderId)).toBe(until);
+    expect(interactions.debt(senderId)).toBe(1000);
+    expect(discipline.sleepUntil(chatId, senderId)).toBe(until);
+    expect(new InteractionStore(db).muteUntil(chatId, senderId)).toBe(0);
+    const announcement = deps.outbox.claim(Date.now())!;
+    expect(announcement.chat_id).toBe(chatId);
+    expect(announcement.body).toContain("Root override: mute cancelled for Alice");
+    const audit = deps.audit.list(1).entries[0];
+    expect(audit.action).toBe("mute.cancel");
+    expect(audit.outcome).toBe("succeeded");
+    expect(audit.targetId).not.toContain(senderId);
+    expect(audit.targetId).not.toContain(chatId);
+    expect((await app.inject({ method: "POST", url: "/api/mutes/cancel", headers,
+      payload: { chatId, senderId, expectedUntil: until } })).statusCode).toBe(409);
+    expect(deps.outbox.claim(Date.now())).toBeUndefined();
+  });
+
+  it("requires authentication and valid inputs, and rejects changed or expired mutes without side effects", async () => {
+    const { app, interactions, deps, db } = await setup();
+    const until = Date.now() + 60_000;
+    db.prepare("INSERT INTO user_mutes VALUES (?, ?, ?)").run(chatId, senderId, until);
+    const payload = { chatId, senderId, expectedUntil: until };
+    expect((await app.inject({ method: "GET", url: "/api/mutes" })).statusCode).toBe(401);
+    expect((await app.inject({ method: "POST", url: "/api/mutes/cancel", payload })).statusCode).toBe(401);
+    for (const invalid of [
+      { ...payload, chatId: "" }, { ...payload, senderId: "Alice" },
+      { ...payload, expectedUntil: 0 }, { ...payload, expectedUntil: 1.5 }, { ...payload, extra: true },
+    ]) {
+      expect((await app.inject({ method: "POST", url: "/api/mutes/cancel", headers, payload: invalid })).statusCode).toBe(400);
+    }
+    expect((await app.inject({ method: "POST", url: "/api/mutes/cancel", headers,
+      payload: { ...payload, expectedUntil: until - 1 } })).statusCode).toBe(409);
+    expect(interactions.muteUntil(chatId, senderId)).toBe(until);
+    db.prepare("UPDATE user_mutes SET until_ts = ?").run(Date.now() - 1);
+    expect((await app.inject({ method: "POST", url: "/api/mutes/cancel", headers, payload })).statusCode).toBe(409);
+    expect(deps.outbox.claim(Date.now())).toBeUndefined();
+  });
+
+  it("keeps the mute in place if the announcement cannot be queued", async () => {
+    const { app, deps, interactions, db } = await setup();
+    const until = Date.now() + 60_000;
+    db.prepare("INSERT INTO user_mutes VALUES (?, ?, ?)").run(chatId, senderId, until);
+    const enqueue = vi.spyOn(deps.outbox, "enqueue").mockImplementation(() => { throw new Error("Queue unavailable"); });
+    try {
+      const response = await app.inject({ method: "POST", url: "/api/mutes/cancel", headers,
+        payload: { chatId, senderId, expectedUntil: until } });
+      expect(response.statusCode).toBe(500);
+      expect(interactions.muteUntil(chatId, senderId)).toBe(until);
+      expect(deps.audit.list(1).entries[0].outcome).toBe("failed");
+    } finally { enqueue.mockRestore(); }
+  });
+});
+
 describe("billing API", () => {
   it("adds positive fake debt through canonical contact identities and audits without exposing the JID", async () => {
     const { app, deps, interactions } = await setup();

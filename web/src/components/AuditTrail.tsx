@@ -15,6 +15,7 @@ const actions: Record<AuditEntry["action"], string> = {
   "usage.reset": "Reset user command usage",
   "billing.charge": "Add fake billing charge",
   "billing.payment": "Remove fake billing debt",
+  "mute.cancel": "Cancel player mute",
   "siesta.cancel": "Cancel siesta", "discipline.sleep": "Put player to sleep", "discipline.arm": "Arm player sleep",
   "discipline.wake": "Wake player", "trivia.reset": "Reset trivia", "trivia.close-month": "Close trivia month",
   "trivia.ban": "Ban trivia category", "trivia.unban": "Unban trivia category",

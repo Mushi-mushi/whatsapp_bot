@@ -32,6 +32,13 @@ function mount() {
 }
 
 describe("administrative audit trail", () => {
+  it("labels mute cancellations", async () => {
+    vi.mocked(api.getAudit).mockResolvedValue({
+      ...sample, entries: [{ ...sample.entries[0], action: "mute.cancel" }], total: 1,
+    });
+    mount();
+    expect(await screen.findByRole("heading", { name: "#4 · Cancel player mute" })).toBeTruthy();
+  });
   it("shows loading without falsely claiming no actions were recorded", () => {
     vi.mocked(api.getAudit).mockReturnValue(new Promise(() => {}));
     mount();

@@ -471,6 +471,9 @@ export class BaileysTransport implements Transport {
     const m = raw.message;
     let kind: MessageKind = "other";
     let text: string | null = null;
+    let location: IncomingMessage["location"];
+    const latitude = m.locationMessage?.degreesLatitude;
+    const longitude = m.locationMessage?.degreesLongitude;
 
     if (m.conversation) {
       kind = "text";
@@ -488,6 +491,16 @@ export class BaileysTransport implements Transport {
       text = m.videoMessage.caption ?? null;
     } else if (m.stickerMessage) {
       kind = "sticker";
+    } else if (
+      latitude != null &&
+      longitude != null &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 &&
+      Math.abs(longitude) <= 180
+    ) {
+      kind = "location";
+      location = { latitude, longitude };
     }
 
     // The "chat" is the group (by subject) or the DM contact. Prefer the saved
@@ -518,6 +531,7 @@ export class BaileysTransport implements Transport {
       isGroup,
       text,
       kind,
+      location,
       timestamp: Number(raw.messageTimestamp ?? 0) * 1000,
       raw,
     };

@@ -81,6 +81,37 @@ export class InteractionStore {
     return row.until_ts;
   }
 
+  listMutes(now = Date.now()): { chatId: string; senderId: string; until: number }[] {
+    const identities = identitiesFor(this.db);
+    const rows = this.db.prepare("SELECT chat_id, sender_id, until_ts FROM user_mutes WHERE until_ts > ?")
+      .all(now) as { chat_id: string; sender_id: string; until_ts: number }[];
+    const mutes = new Map<string, { chatId: string; senderId: string; until: number }>();
+    for (const row of rows) {
+      const chatId = identities.canonical(row.chat_id);
+      const senderId = identities.canonical(row.sender_id);
+      const key = JSON.stringify([chatId, senderId]);
+      const current = mutes.get(key);
+      if (!current || current.until < row.until_ts) mutes.set(key, { chatId, senderId, until: row.until_ts });
+    }
+    return [...mutes.values()].sort((a, b) => a.until - b.until);
+  }
+
+  cancelMute(chatId: string, senderId: string, expectedUntil: number,
+    announce: (chatId: string, senderId: string) => void, now = Date.now()): boolean {
+    return this.db.transaction(() => {
+      const until = this.muteUntil(chatId, senderId);
+      if (until <= now || until !== expectedUntil) return false;
+      const identities = identitiesFor(this.db);
+      const chats = identities.aliasesFor(chatId);
+      const senders = identities.aliasesFor(senderId);
+      this.db.prepare(`DELETE FROM user_mutes
+        WHERE chat_id IN (${chats.map(() => "?").join(",")})
+        AND sender_id IN (${senders.map(() => "?").join(",")})`).run(...chats, ...senders);
+      announce(identities.canonical(chatId), identities.canonical(senderId));
+      return true;
+    }).immediate();
+  }
+
   mute(chatId: string, callerId: string, targetId: string, minutes: number, now = Date.now()):
     { ok: true; until: number } | { ok: false; allowance: number } {
     if (!Number.isSafeInteger(minutes) || minutes < 1 || !Number.isSafeInteger(minutes * 60_000 + now)) {

@@ -33,6 +33,16 @@ Cancelling queues a message in the chat where it was started:
 "Root override: siesta cancelled. Nap time is over. Back online!"
 No announcement is sent if the bot is already awake.
 
+To cancel a `bot.mute` penalty, open **Sleep > Active mutes**, find the player
+and chat, and click **Cancel mute**. Confirming ends that mute immediately and
+queues a "Root override: mute cancelled" announcement, even if WhatsApp is
+temporarily disconnected. Cancellation is persisted and covers verified
+phone/LID aliases, but only in the selected chat. It does not refund fake-debt
+charges, reset usage, or remove separate forced-sleep/armed penalties.
+The list refreshes every ten seconds; a changed, expired, or already-cancelled
+mute must be refreshed before retrying. Cancellation and announcement queuing
+are atomic: a queue failure leaves the mute unchanged. The action is audited.
+
 Under **Sleep & discipline > Reset request limits**, select a player and an
 approved chat, then use **Reset bot.ask count** to restore their request allowance
 and clear the cooldown immediately. **Reset bot.siesta count** restores their
@@ -109,7 +119,7 @@ are logged through the normal handler error path.
 
 Database schema 14 adds achievement counters and unlocks without importing
 historical data. Configuration migration 19 adds `bot.achievements`, preserving
-custom command mappings.
+custom command mappings. Migration 20 adds `bot.fieldwork` to existing installs.
 Database schema 15 adds last-message times and current chat streaks. These
 start fresh after upgrading; existing badges and counters are preserved.
 
@@ -769,6 +779,26 @@ action may already have applied. Audit persistence and arbitrary asynchronous
 external operations are not one atomic transaction.
 Back up before deploying schema 7; schema-6 binaries cannot open it.
 
+## Pocket Expedition
+
+Approved WhatsApp groups can play `bot.fieldwork start`, a three-round
+scavenger hunt using photos, voice notes, and one-time location check-ins.
+Players vote for photo and voice submissions with `bot.fieldwork vote <name>`;
+use `bot.fieldwork next` to close each round. The location round compares two
+players' check-ins and awards a proximity bonus when they are within 500 m.
+Use `bot.fieldwork status`, `bot.fieldwork help`, or `bot.fieldwork stop` at
+any time. The game expires after an hour without activity and resets on bot
+restart.
+
+Photos and voice notes are acknowledged as submissions, not analyzed or saved.
+For privacy, the game accepts only one-time locations (not live location
+updates), never repeats coordinates, and compares then discards them in memory.
+A lone location is discarded after ten minutes if no second player checks in.
+Share only from a safe public place; do not share home/work locations. No one
+needs to travel, and the game can be stopped at any time. Location and media
+submissions are usable only in an active group game, even when ordinary media
+acknowledgements are disabled.
+
 ## Shared Group Pet
 
 Pets are opt-in, with one independent pet per WhatsApp group ID. First approve
@@ -1125,14 +1155,19 @@ separate from `bot.paint`.
 
 ## Film Models
 
-`bot.film <prompt>` generates a short local video with Wan 2.2 image-to-video
-nodes and local ComfyUI `SaveVideo` output (mp4/h264). `bot.film minimax <prompt>`
+`bot.film <prompt>` generates a short local video with Wan 2.1 text-to-video
+and local ComfyUI `SaveVideo` output (mp4/h264). `bot.film minimax <prompt>`
 switches to a local MiniMax H3 workflow using `minimax_h3_fl2va_pruned_int8_convrot.safetensors`.
 You can also use `bot.film model=minimax <prompt>`.
 
 Replying to a photo with `bot.film <prompt>` anchors the first frame to that
 image for both Wan and MiniMax workflows. Output clips are sent back as videos
-in WhatsApp.
+in WhatsApp. Wan uses its 2.2 image-to-video workflow for a quoted photo.
+The default Wan text-to-video clip is about 4 seconds; Wan image-to-video is
+about 3.4 seconds, and MiniMax is about 4.7 seconds. Be explicit about the
+subject's action, for example "the statue runs forward and jumps", rather than
+only describing the scene. The model may still not follow complex actions,
+especially when animating a static image.
 
 Required local files for MiniMax mode:
 

@@ -208,7 +208,7 @@ export type AuditAction = "reminder.create" | "reminder.update" | "reminder.canc
   | "pet.request" | "pet.evolve" | "profile.refresh" | "profile.forget" | "job.cancel" | "usage.reset"
   | "siesta.cancel" | "discipline.sleep" | "discipline.arm" | "discipline.wake"
   | "trivia.reset" | "trivia.close-month" | "trivia.ban" | "trivia.unban" | "connection.pair" | "connection.resync" | "connection.relink"
-  | "billing.charge" | "billing.payment";
+  | "billing.charge" | "billing.payment" | "mute.cancel";
 
 export type SuggestionKind = "explicit" | "unknown_command";
 
@@ -416,6 +416,26 @@ export interface PetEvolutionRequest {
 export interface DisciplineTarget {
   chatId: string;
   senderId: string;
+}
+
+export interface ActiveMute extends DisciplineTarget {
+  chatName: string | null;
+  displayName: string | null;
+  until: number;
+}
+
+export interface MutesResponse {
+  mutes: ActiveMute[];
+  sampledAt: number;
+}
+
+export interface MuteCancelRequest extends DisciplineTarget {
+  expectedUntil: number;
+}
+
+export interface MuteCancelResponse {
+  ok: true;
+  announcementQueued: true;
 }
 
 export type UsageCommand = "ask" | "siesta";

@@ -1,3 +1,5 @@
+import { clearFieldworkGame, type FieldworkGame } from "../games/fieldwork.js";
+
 // Ephemeral, in-memory runtime state (siesta, torture sessions, insult duels).
 // Not persisted — these are short-lived and reset on restart by design.
 
@@ -136,6 +138,9 @@ export class RuntimeState {
   // Active insult duels, keyed by chat JID.
   insultGames = new Map<string, InsultGame>();
 
+  // Active photo/voice/location scavenger hunts, keyed by chat JID.
+  fieldworkGames = new Map<string, FieldworkGame>();
+
   // Active trivia questions awaiting an answer, keyed by chat JID.
   triviaGames = new Map<string, TriviaGame>();
 
@@ -155,6 +160,8 @@ export class RuntimeState {
     this.tortureTimers.clear();
     this.tortureCooldownUntil.clear();
     this.insultGames.clear();
+    for (const game of this.fieldworkGames.values()) clearFieldworkGame(game);
+    this.fieldworkGames.clear();
   }
 
   isSleeping(): boolean {

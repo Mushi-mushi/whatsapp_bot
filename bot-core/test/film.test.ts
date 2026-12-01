@@ -38,6 +38,7 @@ describe("film command", () => {
       class_type: "EmptyHunyuanLatentVideo",
       inputs: { width: 832, height: 480, length: 65, batch_size: 1 },
     });
+    expect(workflow["4"]).toMatchObject({ inputs: { text: "a paper airplane flying over a city skyline" } });
     expect(workflow["11"]).toEqual({
       class_type: "SaveVideo",
       inputs: { video: ["10", 0], filename_prefix: "bot-film", format: "mp4", codec: "h264" },
@@ -57,15 +58,17 @@ describe("film command", () => {
       inputs: { clip_name: "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", type: "minimax", device: "default" },
     });
     expect(workflow["5"]).toMatchObject({ inputs: { width: 768, height: 448, length: 56 } });
+    expect(workflow["5"]).toMatchObject({ inputs: { prompt: "a paper airplane flying over a city skyline" } });
   });
 
   it("uploads quoted image and anchors it for i2v", async () => {
-    const ctx = context("wan a robot walking in rain", true);
+    const ctx = context("wan a statue runs forward and jumps", true);
     await film(ctx as unknown as Context);
     expect(comfy.uploadImage).toHaveBeenCalledOnce();
     const workflow = vi.mocked(comfy.queuePrompt).mock.calls[0][1];
     expect(workflow["15"]).toEqual({ class_type: "LoadImage", inputs: { image: "source.png" } });
     expect(workflow["5"]).toMatchObject({ inputs: { start_image: ["15", 0] } });
+    expect(workflow["2"]).toMatchObject({ inputs: { text: "a statue runs forward and jumps" } });
   });
 
   it("uses Wan text-to-video for explicit Wan text-only prompts", async () => {

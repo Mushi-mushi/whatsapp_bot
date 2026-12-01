@@ -44,7 +44,6 @@ import {
   instagramGuard,
   learnFromOwner,
   logging,
-  mediaPolicy,
   muteGuard,
   petObserver,
   participantTracker,
@@ -55,6 +54,7 @@ import { buildCommandRegistry } from "./handlers/commands/index.js";
 import { ProfileService } from "./handlers/profiles/service.js";
 import { KARMA_PATTERN, makeKarmaHears } from "./handlers/commands/karma.js";
 import { makeAudioHandler } from "./handlers/audio.js";
+import { fieldworkMediaPolicy, handleFieldworkMedia } from "./handlers/commands/fieldwork.js";
 import { makeFallback } from "./handlers/fallback.js";
 import { paintImage } from "./handlers/commands/paint.js";
 import { PetStore } from "./pets/store.js";
@@ -144,10 +144,20 @@ async function main(): Promise<void> {
     .use(ignoreOwn(runtime, seenActivity))
     .use(instagramGuard(logger))
     .use(activityTracker(tells))
-    .use(mediaPolicy);
+    .use(fieldworkMediaPolicy(runtime));
 
-  bot.on("audio", jobs.wrap(makeAudioHandler(logger)));
-  bot.on("image", jobs.wrap(paintImage));
+  const audioHandler = makeAudioHandler(logger);
+  bot.on("audio", jobs.wrap(async (ctx) => {
+    if (await handleFieldworkMedia(runtime, ctx)) return;
+    await audioHandler(ctx);
+  }));
+  bot.on("image", jobs.wrap(async (ctx) => {
+    if (await handleFieldworkMedia(runtime, ctx)) return;
+    await paintImage(ctx);
+  }));
+  bot.on("location", jobs.wrap(async (ctx) => {
+    await handleFieldworkMedia(runtime, ctx);
+  }));
   bot.hears(KARMA_PATTERN, makeKarmaHears(karma, seenActivity));
   bot.fallback(makeFallback({ runtime, sentiment, suggestions, triviaScores, duelScores, userMemory, profiler, achievements, interactions }));
 

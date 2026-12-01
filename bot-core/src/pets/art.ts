@@ -4,12 +4,12 @@ import { STAGES, isSpecies, type Species } from "./model.js";
 const cache = new Map<string, Promise<Buffer>>();
 
 // Original vector portraits, rasterised locally for WhatsApp (which cannot send SVG).
-export function petPortrait(stage: number, sleeping = false, species: Species = "bird"): Promise<Buffer> {
+export function petPortrait(stage: number, sleeping = false, species: Species = "bird", disappointed = false): Promise<Buffer> {
   if (!Number.isInteger(stage) || stage < 0 || stage >= STAGES.length) {
     throw new Error(`Invalid pet portrait stage: ${stage}`);
   }
   if (!isSpecies(species)) throw new Error(`Invalid pet portrait species: ${species}`);
-  const key = `${species}:${stage}:${sleeping}`;
+  const key = `${species}:${stage}:${sleeping}:${disappointed}`;
   const existing = cache.get(key);
   if (existing) return existing;
   const palettes = {
@@ -19,9 +19,11 @@ export function petPortrait(stage: number, sleeping = false, species: Species = 
     dragon: ["#daf2c3", "#b6df91", "#8fca82", "#6fba9b", "#69c9b9"],
   };
   const palette = palettes[species];
-  const eyes = sleeping
-    ? '<path d="M206 236q12 13 24 0m52 0q12 13 24 0" fill="none" stroke="#253552" stroke-width="7" stroke-linecap="round"/>'
-    : '<ellipse cx="218" cy="234" rx="9" ry="14" fill="#253552"/><ellipse cx="294" cy="234" rx="9" ry="14" fill="#253552"/><circle cx="221" cy="230" r="3" fill="white"/><circle cx="297" cy="230" r="3" fill="white"/>';
+  const eyes = disappointed
+    ? '<path d="M205 220l24 8m54-8-24 8M208 239q10 12 20 1m56-1q10 12 20 1" fill="none" stroke="#253552" stroke-width="7" stroke-linecap="round"/>'
+    : sleeping
+      ? '<path d="M206 236q12 13 24 0m52 0q12 13 24 0" fill="none" stroke="#253552" stroke-width="7" stroke-linecap="round"/>'
+      : '<ellipse cx="218" cy="234" rx="9" ry="14" fill="#253552"/><ellipse cx="294" cy="234" rx="9" ry="14" fill="#253552"/><circle cx="221" cy="230" r="3" fill="white"/><circle cx="297" cy="230" r="3" fill="white"/>';
   const wings = stage >= 2
     ? `<path d="M160 238Q${stage >= 3 ? 25 : 85} 150 105 295Q135 337 180 294M352 238Q${stage >= 3 ? 487 : 427} 150 407 295Q377 337 332 294" fill="${palette[stage]}" stroke="#435578" stroke-width="6"/>`
     : "";
@@ -74,6 +76,7 @@ export function petPortrait(stage: number, sleeping = false, species: Species = 
     <path d="M53 136h83m-42-41v82M383 179h38m-19-19v38" stroke="${sleeping ? "#8195bc" : "#bdd6ed"}" stroke-width="6" stroke-linecap="round"/>
     <ellipse cx="256" cy="395" rx="139" ry="24" fill="#96adc5" opacity=".25"/>
     ${body}${eyes}
+    ${disappointed ? '<path d="M239 302q17 18 34 0" fill="none" stroke="#435578" stroke-width="6" stroke-linecap="round"/><path d="M193 251q-12 17 0 25q12-8 0-25m126 0q-12 17 0 25q12-8 0-25" fill="#83c9e8"/>' : ""}
     <ellipse cx="194" cy="259" rx="14" ry="8" fill="#f0a5a5" opacity=".65"/>
     <ellipse cx="318" cy="259" rx="14" ry="8" fill="#f0a5a5" opacity=".65"/>
     ${sleeping ? '<path d="M355 145h16l-16 18h16m13-62h26l-26 29h26" fill="none" stroke="#dbe6ff" stroke-width="4" stroke-linejoin="round"/>' : ""}

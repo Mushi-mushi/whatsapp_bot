@@ -28,12 +28,6 @@ function fitToAspect(
   return { width: snappedWidth, height: snappedHeight };
 }
 
-function addMotionBias(prompt: string): string {
-  const hasMotionCue = /\b(motion|moving|camera|pan|tilt|dolly|tracking|zoom|timelapse|wind|waves|ripples|drift|flow|animate)\b/i.test(prompt);
-  if (hasMotionCue) return prompt;
-  return `${prompt}, subtle camera motion, natural environmental movement, temporal coherence`;
-}
-
 export function buildWanFilmWorkflow(
   prompt: string,
   seed: number,
@@ -47,7 +41,7 @@ export function buildWanFilmWorkflow(
       class_type: "CLIPLoader",
       inputs: { clip_name: "umt5_xxl_fp8_e4m3fn_scaled.safetensors", type: "wan", device: "default" },
     },
-    "2": { class_type: "CLIPTextEncode", inputs: { text: addMotionBias(prompt), clip: ["1", 0] } },
+    "2": { class_type: "CLIPTextEncode", inputs: { text: prompt, clip: ["1", 0] } },
     "3": { class_type: "CLIPTextEncode", inputs: { text: FILM_NEGATIVE, clip: ["1", 0] } },
     "4": { class_type: "VAELoader", inputs: { vae_name: "wan_2.1_vae.safetensors" } },
     "5": {
@@ -130,7 +124,7 @@ export function buildWanTextFilmWorkflow(
       inputs: { clip_name: "umt5_xxl_fp8_e4m3fn_scaled.safetensors", type: "wan", device: "default" },
     },
     "3": { class_type: "VAELoader", inputs: { vae_name: "wan_2.1_vae.safetensors" } },
-    "4": { class_type: "CLIPTextEncode", inputs: { text: addMotionBias(prompt), clip: ["2", 0] } },
+    "4": { class_type: "CLIPTextEncode", inputs: { text: prompt, clip: ["2", 0] } },
     "5": { class_type: "CLIPTextEncode", inputs: { text: FILM_NEGATIVE, clip: ["2", 0] } },
     "6": {
       class_type: "EmptyHunyuanLatentVideo",
@@ -182,7 +176,7 @@ export function buildMiniMaxFilmWorkflow(
       inputs: {
         clip: ["3", 0],
         vae: ["4", 0],
-        prompt: addMotionBias(prompt),
+        prompt,
         width: sized.width,
         height: sized.height,
         length: 56,
