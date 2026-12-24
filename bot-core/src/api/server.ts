@@ -470,7 +470,7 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
     const parsed = disciplineSleep.safeParse(req.body);
     if (!parsed.success) {
       reply.code(400);
-      return { ok: false, error: parsed.error.flatten() };
+      return { ok: false, error: parsed.error.issues.map((issue) => issue.message).join(" ") };
     }
     const { chatId, senderId, minutes } = parsed.data;
     deps.discipline.putToSleep(chatId, canonicalTarget(senderId), Date.now() + minutes * 60_000);
@@ -480,7 +480,7 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
     const parsed = disciplineTarget.safeParse(req.body);
     if (!parsed.success) {
       reply.code(400);
-      return { ok: false, error: parsed.error.flatten() };
+      return { ok: false, error: parsed.error.issues.map((issue) => issue.message).join(" ") };
     }
     deps.discipline.arm(parsed.data.chatId, canonicalTarget(parsed.data.senderId));
     return { ok: true, players: disciplineView() } satisfies DisciplineMutationResponse;
@@ -489,7 +489,7 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
     const parsed = disciplineTarget.safeParse(req.body);
     if (!parsed.success) {
       reply.code(400);
-      return { ok: false, error: parsed.error.flatten() };
+      return { ok: false, error: parsed.error.issues.map((issue) => issue.message).join(" ") };
     }
     deps.discipline.wake(parsed.data.chatId, canonicalTarget(parsed.data.senderId));
     return { ok: true, players: disciplineView() } satisfies DisciplineMutationResponse;
@@ -637,49 +637,49 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
   app.post<{ Params: { chatId: string } }>("/api/pets/:chatId/request", async (req, reply) => {
     const chatId = req.params.chatId;
     if (!chatId.endsWith("@g.us") || !deps.configStore.load().approvedSenders.includes(chatId)) {
-      return reply.code(403).send({ error: "This group must be approved before requesting a challenge." });
+      return reply.code(403).send({ ok: false, error: "This group must be approved before requesting a challenge." });
     }
     const requestSchema = z.object({
       kind: z.enum(["random", "feed", "water", "clean", "play", "silence"]).default("random"),
     }).strict() satisfies z.ZodType<PetRequest, unknown>;
     const parsed = requestSchema.safeParse(req.body ?? {});
-    if (!parsed.success) return reply.code(400).send({ error: "Choose random, feed, water, clean, play or silence." });
+    if (!parsed.success) return reply.code(400).send({ ok: false, error: "Choose random, feed, water, clean, play or silence." });
     const result = deps.pets.requestNow(chatId, Date.now(), parsed.data.kind === "random" ? undefined : parsed.data.kind);
-    if (!result.ok) return reply.code(409).send({ error: result.error });
+    if (!result.ok) return reply.code(409).send({ ok: false, error: result.error });
     return reply.code(202).send(petActionView(chatId));
   });
 
   app.post<{ Params: { chatId: string } }>("/api/pets/:chatId/evolve", async (req, reply) => {
     const chatId = req.params.chatId;
     if (!chatId.endsWith("@g.us") || !deps.configStore.load().approvedSenders.includes(chatId)) {
-      return reply.code(403).send({ error: "This group must be approved before evolving its pet." });
+      return reply.code(403).send({ ok: false, error: "This group must be approved before evolving its pet." });
     }
     const evolutionSchema = z.object({
       expectedStage: z.number().int().min(0).max(4),
     }).strict() satisfies z.ZodType<PetEvolutionRequest, unknown>;
     const parsed = evolutionSchema.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: "Provide the current pet stage (0-4). Reload pets and try again." });
+    if (!parsed.success) return reply.code(400).send({ ok: false, error: "Provide the current pet stage (0-4). Reload pets and try again." });
     const result = deps.pets.evolveNow(chatId, parsed.data.expectedStage);
-    if (!result.ok) return reply.code(409).send({ error: result.error });
+    if (!result.ok) return reply.code(409).send({ ok: false, error: result.error });
     return petActionView(chatId);
   });
 
   app.put<{ Params: { chatId: string } }>("/api/pets/:chatId", async (req, reply) => {
     const chatId = req.params.chatId;
     if (!chatId.endsWith("@g.us") || !deps.configStore.load().approvedSenders.includes(chatId)) {
-      return reply.code(403).send({ error: "Save this group's approval in Access before managing its pet." });
+      return reply.code(403).send({ ok: false, error: "Save this group's approval in Access before managing its pet." });
     }
     const current = deps.pets.store.get(chatId);
-    if (!req.headers["if-match"]) return reply.code(428).send({ error: "Reload pets before saving." });
+    if (!req.headers["if-match"]) return reply.code(428).send({ ok: false, error: "Reload pets before saving." });
     if (req.headers["if-match"] !== revision(petSnapshot(current))) {
-      return reply.code(412).send({ error: "Pet settings changed elsewhere. Reload pets before saving; your edits were not applied." });
+      return reply.code(412).send({ ok: false, error: "Pet settings changed elsewhere. Reload pets before saving; your edits were not applied." });
     }
     const parsed = petUpdateSchema.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues.map((issue) => issue.message).join(" ") });
+    if (!parsed.success) return reply.code(400).send({ ok: false, error: parsed.error.issues.map((issue) => issue.message).join(" ") });
     const { action, name, species, settings } = parsed.data;
-    if (!current && action !== "enable") return reply.code(404).send({ error: "Spawn a pet first." });
+    if (!current && action !== "enable") return reply.code(404).send({ ok: false, error: "Spawn a pet first." });
     if (current && species !== current.species) {
-      return reply.code(409).send({ error: "An existing pet's species cannot be changed or rerolled." });
+      return reply.code(409).send({ ok: false, error: "An existing pet's species cannot be changed or rerolled." });
     }
     deps.pets.store.transaction(() => {
       if (action === "enable") {

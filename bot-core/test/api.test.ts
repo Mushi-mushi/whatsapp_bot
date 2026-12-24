@@ -1379,7 +1379,9 @@ describe("configuration revisions", () => {
       const { app, deps, revision } = await approved();
       const requestUrl = `${url}/request`;
       expect((await app.inject({ method: "POST", url: requestUrl })).statusCode).toBe(401);
-      expect((await app.inject({ method: "POST", url: requestUrl, headers })).statusCode).toBe(409);
+      const duplicate = await app.inject({ method: "POST", url: requestUrl, headers });
+      expect(duplicate.statusCode).toBe(409);
+      expect(duplicate.json()).toMatchObject({ ok: false, error: expect.any(String) });
       await app.inject({ method: "PUT", url, headers: { ...headers, "if-match": revision }, payload });
       const requested = await app.inject({ method: "POST", url: requestUrl, headers });
       expect(requested.statusCode).toBe(202);
