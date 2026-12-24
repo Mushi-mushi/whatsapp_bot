@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import pino from "pino";
-import { createApi, type ApiDeps } from "../src/api/server.js";
+import {
+  API_AUTH_FAILURE_LIMIT,
+  createApi,
+  type ApiDeps,
+} from "../src/api/server.js";
 import { openDatabase } from "../src/state/db.js";
 import { ConfigStore, ContactsStore, DuelWinStore, KarmaStore, KnownChatsStore, RemindersStore, SeenActivityStore, SiestaDisciplineStore, SuggestionStore, TellStore, TriviaScoreStore, UserMemoryStore, UserProfileStore } from "../src/state/repos.js";
 import { BackgroundJobs } from "../src/router/jobs.js";
@@ -1041,6 +1045,22 @@ describe("profile lifecycle controls", () => {
 describe("API authentication", () => {
   it("fails closed without a token", async () => {
     await expect(createApi({} as ApiDeps)).rejects.toThrow("API_TOKEN");
+  });
+
+  it("rate-limits repeated failed authentication attempts", async () => {
+    const { app } = await setup();
+    for (let attempt = 1; attempt <= API_AUTH_FAILURE_LIMIT; attempt += 1) {
+      expect((await app.inject({
+        url: "/api/status",
+        headers: { authorization: "Bearer wrong" },
+      })).statusCode).toBe(401);
+    }
+    const limited = await app.inject({
+      url: "/api/status",
+      headers: { authorization: "Bearer wrong" },
+    });
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers["retry-after"]).toBeDefined();
   });
 
   it("requires a bearer token for reads and mutations", async () => {

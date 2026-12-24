@@ -88,16 +88,79 @@ function extractToken(req: FastifyRequest): string | null {
   return null;
 }
 
+export const API_REQUEST_LIMIT = 300;
+export const API_AUTH_FAILURE_LIMIT = 30;
+export const API_RATE_WINDOW_MS = 60_000;
+
+interface RateWindow {
+  count: number;
+  resetAt: number;
+}
+
+function consumeRateLimit(windows: Map<string, RateWindow>, key: string, now: number, limit: number):
+  { allowed: true; remaining: number; resetAt: number } | { allowed: false; retryAfterSeconds: number } {
+  const current = windows.get(key);
+  if (!current || current.resetAt <= now) {
+    const resetAt = now + API_RATE_WINDOW_MS;
+    windows.set(key, { count: 1, resetAt });
+    return { allowed: true, remaining: limit - 1, resetAt };
+  }
+  if (current.count >= limit) {
+    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((current.resetAt - now) / 1000)) };
+  }
+  current.count += 1;
+  return { allowed: true, remaining: Math.max(0, limit - current.count), resetAt: current.resetAt };
+}
+
+function pruneRateWindows(windows: Map<string, RateWindow>, now: number): void {
+  for (const [key, window] of windows) {
+    if (window.resetAt <= now) windows.delete(key);
+  }
+}
+
 export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
   if (!deps.apiToken && !deps.allowInsecureApi) throw new Error("API_TOKEN is required");
   const app = Fastify({ logger: false });
   const startedAt = Date.now() - Math.floor(process.uptime() * 1000);
   const diagnostics = new ServiceDiagnostics(deps.logger);
+  const requestWindows = new Map<string, RateWindow>();
+  const authFailureWindows = new Map<string, RateWindow>();
   app.addHook("onError", async (req, _reply, error) => {
     deps.logger.error({ err: error, method: req.method, url: req.routeOptions.url }, "API request failed");
   });
   const streams = new Set<() => void>();
-  app.addHook("preClose", async () => { for (const close of streams) close(); });
+  app.addHook("preClose", async () => {
+    for (const close of streams) close();
+    requestWindows.clear();
+    authFailureWindows.clear();
+  });
+
+  app.addHook("onRequest", async (req, reply) => {
+    const now = Date.now();
+    pruneRateWindows(requestWindows, now);
+    pruneRateWindows(authFailureWindows, now);
+    const key = req.ip || "unknown";
+    const provided = extractToken(req);
+    const authenticated = !!deps.apiToken && !!provided && tokensMatch(provided, deps.apiToken);
+
+    if (deps.apiToken && !authenticated) {
+      const result = consumeRateLimit(authFailureWindows, key, now, API_AUTH_FAILURE_LIMIT);
+      if (!result.allowed) {
+        reply.header("Retry-After", String(result.retryAfterSeconds));
+        reply.code(429).send({ ok: false, error: "Too many failed API requests. Try again later." });
+      }
+    } else {
+      const result = consumeRateLimit(requestWindows, key, now, API_REQUEST_LIMIT);
+      if (!result.allowed) {
+        reply.header("Retry-After", String(result.retryAfterSeconds));
+        reply.code(429).send({ ok: false, error: "API request limit exceeded. Try again later." });
+      } else {
+        reply.header("X-RateLimit-Limit", String(API_REQUEST_LIMIT));
+        reply.header("X-RateLimit-Remaining", String(result.remaining));
+        reply.header("X-RateLimit-Reset", String(Math.ceil(result.resetAt / 1000)));
+      }
+    }
+  });
 
   if (deps.apiToken) {
     const token = deps.apiToken;
