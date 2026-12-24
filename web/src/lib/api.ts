@@ -28,7 +28,15 @@ export type {
 } from "../../../shared/api.js";
 
 const TOKEN_KEY = "apiToken";
-let authToken = localStorage.getItem(TOKEN_KEY) ?? "";
+const legacyToken = localStorage.getItem(TOKEN_KEY) ?? "";
+const storedSessionToken = sessionStorage.getItem(TOKEN_KEY) ?? "";
+let authToken = storedSessionToken || legacyToken;
+if (legacyToken) {
+  sessionStorage.setItem(TOKEN_KEY, legacyToken);
+  localStorage.removeItem(TOKEN_KEY);
+} else if (!authToken) {
+  sessionStorage.removeItem(TOKEN_KEY);
+}
 const tokenListeners = new Set<() => void>();
 
 export function subscribeToken(listener: () => void): () => void {
@@ -42,8 +50,9 @@ export function getToken(): string {
 
 export function setToken(token: string): void {
   const next = token.trim();
-  if (next) localStorage.setItem(TOKEN_KEY, next);
-  else localStorage.removeItem(TOKEN_KEY);
+  if (next) sessionStorage.setItem(TOKEN_KEY, next);
+  else sessionStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(TOKEN_KEY);
   if (next === authToken) return;
   authToken = next;
   for (const listener of tokenListeners) listener();

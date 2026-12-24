@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError, clearToken, setToken } from "./api";
+import { api, ApiError, clearToken, getToken, setToken } from "./api";
 import type {
   ConfigSaveResponse, ConfigSnapshot, PetSettings, PetUpdate,
   PetActionResponse, ProfileDetail, ProfileRefreshResponse, DisciplineMutationResponse,
@@ -31,6 +31,8 @@ const fetcher = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetcher.mockReset();
   vi.stubGlobal("fetch", fetcher);
+  localStorage.clear();
+  sessionStorage.clear();
   setToken("contract-test");
 });
 afterEach(() => {
@@ -39,6 +41,18 @@ afterEach(() => {
 });
 
 describe("shared API wire contracts", () => {
+  it("stores the bearer token only in session storage", () => {
+    setToken("session-only-token");
+    expect(getToken()).toBe("session-only-token");
+    expect(sessionStorage.getItem("apiToken")).toBe("session-only-token");
+    expect(localStorage.getItem("apiToken")).toBeNull();
+
+    clearToken();
+    expect(getToken()).toBe("");
+    expect(sessionStorage.getItem("apiToken")).toBeNull();
+    expect(localStorage.getItem("apiToken")).toBeNull();
+  });
+
   it("reads active mutes without caching and sends authenticated versioned cancellation requests", async () => {
     const data = { mutes: [], sampledAt: 100 };
     fetcher.mockResolvedValue(Response.json(data));
