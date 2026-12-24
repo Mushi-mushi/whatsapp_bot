@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import pino from "pino";
 import { DEFAULT_CONFIG } from "../src/config/schema.js";
 import { ServiceDiagnostics } from "../src/util/service-status.js";
+import { status } from "../src/handlers/commands/status.js";
+import { Context, type Services } from "../src/router/context.js";
+import type { Transport } from "../src/transport/types.js";
 
 const logger = pino({ level: "silent" });
 const config = { ...DEFAULT_CONFIG, askEnabled: true, paintEnabled: true };
@@ -17,6 +20,38 @@ function setup() {
 }
 
 describe("service diagnostics", () => {
+  it("renders shared diagnostics in bot.status without exposing service URLs", async () => {
+    const { fetcher } = setup();
+    const sendText = vi.fn<Transport["sendText"]>().mockResolvedValue(undefined);
+    const ctx = new Context({
+      chatId: "group@g.us",
+      chatName: "Group",
+      senderId: "owner@s.whatsapp.net",
+      senderPhone: "123456789",
+      senderName: "Owner",
+      messageId: "status",
+      fromMe: true,
+      isGroup: true,
+      text: "bot.status",
+      kind: "text",
+      timestamp: Date.now(),
+      raw: {} as never,
+    }, {
+      transport: { sendText, getStatus: () => ({ state: "open", health: "online", qrDataUrl: null, pairingCode: null, me: "123456789:1@s.whatsapp.net", lastActivityAt: null }) } as unknown as Services["transport"],
+      getConfig: () => config,
+    });
+
+    await status(ctx);
+
+    const reply = sendText.mock.calls[0][1];
+    expect(reply).toContain("Ollama: reachable");
+    expect(reply).toContain("ComfyUI: reachable");
+    expect(reply).toContain("Transcription: reachable");
+    expect(reply).not.toContain(config.ollamaBaseUrl);
+    expect(reply).not.toContain(config.paintBaseUrl);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
   it("uses only lightweight GET endpoints with bounded signals and no inference or private output", async () => {
     const { fetcher, diagnostics } = setup();
     const result = await diagnostics.check(config);
