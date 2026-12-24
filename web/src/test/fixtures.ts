@@ -3,7 +3,7 @@ import type { BotConfig, OperationsResponse } from "@/lib/api";
 export const config: BotConfig = {
   transcriptionEnabled: true, transcriptionProvider: "auralis", auralisBaseUrl: "http://auralis:8000",
   transcriptionTimeoutSeconds: 90, audioDownloadEnabled: true,
-  retentionEnabled: true, analyticsRetentionDays: 90, deliveryRetentionDays: 30,
+  retentionEnabled: true, analyticsRetentionDays: 90, deliveryRetentionDays: 30, memoryRetentionDays: 90,
   askEnabled: true, askMaxCalls: 10, siestaMaxCalls: 1, ollamaBaseUrl: "http://ollama:11434", ollamaModel: "test-model",
   ollamaTimeoutSeconds: 120, ollamaKeepAlive: "5m", askSystemPrompt: "Be concise.",
   userMemoryEnabled: true, userMemoryLimit: 50, userMemoryContext: 20,

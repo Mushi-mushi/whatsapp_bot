@@ -151,8 +151,11 @@ export function GeneralCard({ config, onChange }: Props) {
           <NumberField label="Delivery retention (days)" hint="Age since queued, only for sent/cancelled records. Pending, sending and failed deliveries are protected."
             value={config.deliveryRetentionDays} min={1} max={3650}
             onChange={(v) => onChange({ deliveryRetentionDays: v })} />
+          <NumberField label="AI memory retention (days)" hint="Age of learned user messages and generated personality profiles."
+            value={config.memoryRetentionDays} min={1} max={3650}
+            onChange={(v) => onChange({ memoryRetentionDays: v })} />
           <p className="text-xs text-muted-foreground">
-            Pet state, game scores, reminders, tells, configuration and AI memory/profiles are not cleaned up.
+            Pet state, game scores, reminders, tells and configuration are not cleaned up.
             Database files may not shrink immediately; deleting records is not secure erasure.
           </p>
         </section>

@@ -15,7 +15,7 @@ afterEach(() => {
 function setup() {
   const db = openDatabase(":memory:");
   databases.push(db);
-  const config = { retentionEnabled: true, analyticsRetentionDays: 90, deliveryRetentionDays: 30 };
+  const config = { retentionEnabled: true, analyticsRetentionDays: 90, deliveryRetentionDays: 30, memoryRetentionDays: 90 };
   const logger = pino({ level: "silent" });
   const info = vi.spyOn(logger, "info");
   const error = vi.spyOn(logger, "error");
@@ -26,7 +26,7 @@ function setup() {
 describe("retention settings", () => {
   it("supplies agreed defaults for old configurations without overwriting saved values", () => {
     expect(ConfigSchema.parse({})).toMatchObject({
-      retentionEnabled: true, analyticsRetentionDays: 90, deliveryRetentionDays: 30,
+      retentionEnabled: true, analyticsRetentionDays: 90, deliveryRetentionDays: 30, memoryRetentionDays: 90,
     });
     expect(ConfigSchema.parse({ retentionEnabled: false, analyticsRetentionDays: 180, deliveryRetentionDays: 60 }))
       .toMatchObject({ retentionEnabled: false, analyticsRetentionDays: 180, deliveryRetentionDays: 60 });
@@ -35,10 +35,30 @@ describe("retention settings", () => {
   it.each([0, -1, 1.5, 3651, "90", null])("rejects invalid retention days: %s", (days) => {
     expect(ConfigSchema.safeParse({ analyticsRetentionDays: days }).success).toBe(false);
     expect(ConfigSchema.safeParse({ deliveryRetentionDays: days }).success).toBe(false);
+    expect(ConfigSchema.safeParse({ memoryRetentionDays: days }).success).toBe(false);
   });
 });
 
 describe("retention cleanup", () => {
+  it("cleans learned messages and profiles at the memory retention cutoff", () => {
+    const { db, worker, config } = setup();
+    const cutoff = NOW - 90 * DAY;
+    db.prepare("INSERT INTO user_messages(sender_key,chat_id,name_norm,name,message,ts) VALUES ('scoped','chat','alice','Alice','old',?)").run(cutoff - 1);
+    db.prepare("INSERT INTO user_messages(sender_key,chat_id,name_norm,name,message,ts) VALUES ('scoped','chat','alice','Alice','kept',?)").run(cutoff);
+    db.prepare("INSERT INTO user_profiles(sender_key,chat_id,name,deep,short,last_profiled_id,updated_at) VALUES ('old-profile','chat','Alice','old','old',1,?)").run(cutoff - 1);
+    db.prepare("INSERT INTO user_profiles(sender_key,chat_id,name,deep,short,last_profiled_id,updated_at) VALUES ('kept-profile','chat','Alice','kept','kept',1,?)").run(cutoff);
+
+    worker.run(NOW);
+
+    expect(db.prepare("SELECT message FROM user_messages").all()).toEqual([{ message: "kept" }]);
+    expect(db.prepare("SELECT short FROM user_profiles").all()).toEqual([{ short: "kept" }]);
+
+    config.memoryRetentionDays = 30;
+    worker.run(NOW);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM user_messages").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM user_profiles").get()).toEqual({ n: 0 });
+  });
+
   it("uses exact age cutoffs and cleans only terminal deliveries, including old existing rows", () => {
     const { db, worker, info } = setup();
     const analyticsCutoff = NOW - 90 * DAY;
@@ -59,11 +79,11 @@ describe("retention cleanup", () => {
       { status: "sending", n: 3 }, { status: "sent", n: 2 },
     ]);
     expect(info).toHaveBeenCalledWith({
-      removed: { sentiment: 1, complaints: 1, deliveries: 2 }, analyticsRetentionDays: 90, deliveryRetentionDays: 30,
+      removed: { sentiment: 1, complaints: 1, memoryMessages: 0, memoryProfiles: 0, deliveries: 2 }, analyticsRetentionDays: 90, deliveryRetentionDays: 30, memoryRetentionDays: 90,
     }, "Retention cleanup completed");
     expect(JSON.stringify(info.mock.calls)).not.toContain("SECRET");
     worker.run(NOW);
-    expect(info).toHaveBeenLastCalledWith(expect.objectContaining({ removed: { sentiment: 0, complaints: 0, deliveries: 0 } }),
+    expect(info).toHaveBeenLastCalledWith(expect.objectContaining({ removed: { sentiment: 0, complaints: 0, memoryMessages: 0, memoryProfiles: 0, deliveries: 0 } }),
       "Retention cleanup completed");
   });
 
@@ -84,12 +104,10 @@ describe("retention cleanup", () => {
       INSERT INTO duel_wins VALUES ('chat','alice','Alice',1);
       INSERT INTO duel_totals VALUES ('chat','alice','Alice',1);
       INSERT INTO duel_trophies VALUES ('chat','2020-01','alice','Alice',1);
-      INSERT INTO user_messages(sender_key,chat_id,name_norm,name,message,ts) VALUES ('scoped','chat','alice','Alice','keep',0);
-      INSERT INTO user_profiles VALUES ('scoped','chat','Alice','keep','keep',1,0);
       INSERT INTO siesta_discipline(chat_id,sender_id,armed) VALUES ('chat','alice',1);
     `);
     const tables = ["kv", "reminders", "tells", "pets", "pet_events", "karma", "trivia_scores", "trivia_totals",
-      "trivia_trophies", "duel_wins", "duel_totals", "duel_trophies", "user_messages", "user_profiles", "siesta_discipline"];
+      "trivia_trophies", "duel_wins", "duel_totals", "duel_trophies", "siesta_discipline"];
     const before = tables.map((t) => db.prepare(`SELECT * FROM ${t}`).all());
     worker.run(NOW);
     expect(tables.map((t) => db.prepare(`SELECT * FROM ${t}`).all())).toEqual(before);

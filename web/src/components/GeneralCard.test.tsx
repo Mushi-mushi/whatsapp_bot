@@ -27,12 +27,15 @@ describe("retention controls", () => {
     render(<FieldValidationProvider><GeneralCard config={config} onChange={change} /></FieldValidationProvider>);
     expect((screen.getByRole("spinbutton", { name: "Analytics retention (days)" }) as HTMLInputElement).value).toBe("90");
     expect((screen.getByRole("spinbutton", { name: "Delivery retention (days)" }) as HTMLInputElement).value).toBe("30");
+    expect((screen.getByRole("spinbutton", { name: "AI memory retention (days)" }) as HTMLInputElement).value).toBe("90");
     fireEvent.click(screen.getByRole("switch", { name: "Automatic cleanup" }));
     expect(change).toHaveBeenLastCalledWith({ retentionEnabled: false });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Analytics retention (days)" }), { target: { value: "180" } });
     expect(change).toHaveBeenLastCalledWith({ analyticsRetentionDays: 180 });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Delivery retention (days)" }), { target: { value: "60" } });
     expect(change).toHaveBeenLastCalledWith({ deliveryRetentionDays: 60 });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "AI memory retention (days)" }), { target: { value: "180" } });
+    expect(change).toHaveBeenLastCalledWith({ memoryRetentionDays: 180 });
     expect(screen.getByText(/Age since queued/)).toBeTruthy();
   });
 

@@ -32,6 +32,7 @@ export const ConfigSchema = z.object({
   retentionEnabled: z.boolean().default(true),
   analyticsRetentionDays: z.number().int().min(1).max(3650).default(90),
   deliveryRetentionDays: z.number().int().min(1).max(3650).default(30),
+  memoryRetentionDays: z.number().int().min(1).max(3650).default(90),
 
   // Ollama (local LLM on the host) powering the bot.ask command.
   askEnabled: z.boolean().default(true),

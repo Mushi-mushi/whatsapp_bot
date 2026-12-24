@@ -25,6 +25,7 @@ export interface BotConfig {
   retentionEnabled: boolean;
   analyticsRetentionDays: number;
   deliveryRetentionDays: number;
+  memoryRetentionDays: number;
   askEnabled: boolean;
   askMaxCalls: number;
   siestaMaxCalls: number;
