@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   makeSocket: vi.fn(),
   loadAuth: vi.fn(),
   version: vi.fn(),
+  waVersion: vi.fn(),
   clearAuth: vi.fn(),
 }));
 
@@ -22,6 +23,7 @@ vi.mock("@whiskeysockets/baileys", () => ({
   default: mocks.makeSocket,
   useMultiFileAuthState: mocks.loadAuth,
   fetchLatestBaileysVersion: mocks.version,
+  fetchLatestWaWebVersion: mocks.waVersion,
   DisconnectReason: { loggedOut: 401 },
 }));
 vi.mock("node:fs/promises", () => ({ rm: mocks.clearAuth }));
@@ -59,6 +61,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.loadAuth.mockResolvedValue({ state: { creds: { registered: true } }, saveCreds: vi.fn() });
   mocks.version.mockResolvedValue({ version: [2, 3000, 1] });
+  mocks.waVersion.mockResolvedValue({ version: [2, 3000, 1] });
 });
 
 function message(chatId: string, key: Partial<WAMessage["key"]> = {}): WAMessage {

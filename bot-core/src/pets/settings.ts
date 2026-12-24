@@ -16,7 +16,7 @@ export const PetSettingsSchema = z.object({
   message: "Waking start and end hours must differ.",
 }).refine((s) => s.requestMinHours <= s.requestMaxHours, {
   message: "Minimum request interval cannot exceed the maximum.",
-}) satisfies z.ZodType<PetSettings, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<PetSettings, unknown>;
 export const DEFAULT_PET_SETTINGS = PetSettingsSchema.parse({});
 export function petSettings(pet: PetSettings): PetSettings {
   const result = { ...DEFAULT_PET_SETTINGS };

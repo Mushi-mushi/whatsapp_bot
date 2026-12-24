@@ -141,7 +141,7 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
 
   app.get("/api/status", async () => deps.transport.getStatus());
   const listPage = z.object({
-    page: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(1_000_000)).default("1"),
+    page: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(1_000_000)).default(1),
   });
   const recordId = z.object({
     id: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().safe()),
@@ -160,8 +160,8 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
   });
   const reminderCreateSchema = reminderFields.extend({
     chatId: z.string().trim().min(1, "Target chat is required."),
-  }).strict() satisfies z.ZodType<ReminderCreateRequest, z.ZodTypeDef, unknown>;
-  const reminderUpdateSchema = reminderFields.strict() satisfies z.ZodType<ReminderUpdateRequest, z.ZodTypeDef, unknown>;
+  }).strict() satisfies z.ZodType<ReminderCreateRequest, unknown>;
+  const reminderUpdateSchema = reminderFields.strict() satisfies z.ZodType<ReminderUpdateRequest, unknown>;
 
   app.get("/api/reminders", async (req, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -394,10 +394,10 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
   };
   const disciplineTarget = z.object({
     chatId: z.string().trim().min(1), senderId: z.string().trim().min(1),
-  }) satisfies z.ZodType<DisciplineTarget, z.ZodTypeDef, unknown>;
+  }) satisfies z.ZodType<DisciplineTarget, unknown>;
   const disciplineSleep = disciplineTarget.extend({
     minutes: z.number().int().min(1).max(60),
-  }) satisfies z.ZodType<DisciplineSleepRequest, z.ZodTypeDef, unknown>;
+  }) satisfies z.ZodType<DisciplineSleepRequest, unknown>;
 
   app.get("/api/discipline", async (_req, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -550,7 +550,7 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
       .refine((name) => !/(?:^|\s)species=/i.test(name), "Choose species using the species selector, not the name."),
     species: z.string().refine((value) => value === "random" || isSpecies(value), "Unknown pet species."),
     settings: PetSettingsSchema,
-  }).strict() satisfies z.ZodType<PetUpdate, z.ZodTypeDef, unknown>;
+  }).strict() satisfies z.ZodType<PetUpdate, unknown>;
 
   const petActionView = (chatId: string): PetActionResponse => {
     const pet = deps.pets.store.get(chatId);
@@ -578,7 +578,7 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
     }
     const requestSchema = z.object({
       kind: z.enum(["random", "feed", "water", "clean", "play", "silence"]).default("random"),
-    }).strict() satisfies z.ZodType<PetRequest, z.ZodTypeDef, unknown>;
+    }).strict() satisfies z.ZodType<PetRequest, unknown>;
     const parsed = requestSchema.safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(400).send({ error: "Choose random, feed, water, clean, play or silence." });
     const result = deps.pets.requestNow(chatId, Date.now(), parsed.data.kind === "random" ? undefined : parsed.data.kind);
@@ -593,7 +593,7 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
     }
     const evolutionSchema = z.object({
       expectedStage: z.number().int().min(0).max(4),
-    }).strict() satisfies z.ZodType<PetEvolutionRequest, z.ZodTypeDef, unknown>;
+    }).strict() satisfies z.ZodType<PetEvolutionRequest, unknown>;
     const parsed = evolutionSchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "Provide the current pet stage (0-4). Reload pets and try again." });
     const result = deps.pets.evolveNow(chatId, parsed.data.expectedStage);

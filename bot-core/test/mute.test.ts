@@ -58,13 +58,19 @@ describe("debt-powered mutes", () => {
     interactions.addDebt(ALICE, 300);
     await handler(context("Alice Smith 1"));
     await handler(context("Alice Smith 1")); // Active extension.
-    expect(transport.sendText.mock.calls.flat().join("\n")).not.toContain("I Regret Nothing");
+    expect(achievements.progress(CHAT, ALICE).unlocked).not.toContainEqual(
+      expect.objectContaining({ badge_id: "regret-nothing" }),
+    );
     vi.setSystemTime(NOW + 120_000);
     transport.isBotGroupAdmin.mockResolvedValueOnce(false);
     await handler(context("Alice Smith 1"));
-    expect(transport.sendText.mock.calls.flat().join("\n")).not.toContain("I Regret Nothing");
+    expect(achievements.progress(CHAT, ALICE).unlocked).not.toContainEqual(
+      expect.objectContaining({ badge_id: "regret-nothing" }),
+    );
     await handler(context("Alice Smith 1"));
-    expect(transport.sendText.mock.calls.flat().join("\n")).toContain("I Regret Nothing");
+    expect(achievements.progress(CHAT, ALICE).unlocked).toContainEqual(
+      expect.objectContaining({ badge_id: "regret-nothing" }),
+    );
   });
 
   it("debits EUR 1 per minute, charges the caller EUR 0.20/minute and extends existing mutes", async () => {

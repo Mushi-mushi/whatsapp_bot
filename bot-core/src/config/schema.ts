@@ -120,7 +120,7 @@ export const ConfigSchema = z.object({
       });
     }
   });
-}) satisfies z.ZodType<BotConfig, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<BotConfig, unknown>;
 
 export const DEFAULT_CONFIG: BotConfig = ConfigSchema.parse({
   commands: defaultCommands(),
