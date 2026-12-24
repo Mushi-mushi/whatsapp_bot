@@ -65,6 +65,12 @@ export function GeneralCard({ config, onChange }: Props) {
         <Row label="Download audio" hint="Required for transcription">
           <Switch checked={config.audioDownloadEnabled} onCheckedChange={(v) => onChange({ audioDownloadEnabled: v })} />
         </Row>
+        <NumberField label="Voice-note size limit (MB)" hint="Maximum downloaded audio size"
+          value={Math.round(config.audioMaxBytes / (1024 * 1024))} min={1} max={25}
+          onChange={(v) => onChange({ audioMaxBytes: v * 1024 * 1024 })} />
+        <NumberField label="Voice-note duration limit (seconds)" hint="Maximum transcribed voice-note duration"
+          value={config.audioMaxSeconds} min={1} max={3600}
+          onChange={(v) => onChange({ audioMaxSeconds: v })} />
         <Row label="Acknowledge media" hint="Reply to images/stickers (off = ignore)">
           <Switch checked={config.acknowledgeMedia} onCheckedChange={(v) => onChange({ acknowledgeMedia: v })} />
         </Row>

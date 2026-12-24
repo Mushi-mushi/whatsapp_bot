@@ -38,7 +38,7 @@ function object(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
 }
 
-export function registerAudit(app: FastifyInstance, store: AuditStore, apiToken?: string): void {
+export function registerAudit(app: FastifyInstance, store: AuditStore, apiToken?: string, actorLabel?: string): void {
   const pending = new WeakMap<FastifyRequest, { id: number; action: AuditAction }>();
   const key = apiToken || randomUUID();
   const opaque = (kind: string, value: string) =>
@@ -88,7 +88,10 @@ export function registerAudit(app: FastifyInstance, store: AuditStore, apiToken?
     if (!action) return;
     reply.header("Cache-Control", "no-store");
     const targetId = target(req, action);
-    const id = store.begin(action, targetId, apiToken ? "authenticated-api" : "local-insecure-api");
+    const actor = apiToken
+      ? (actorLabel?.trim() || "authenticated-api")
+      : "local-insecure-api";
+    const id = store.begin(action, targetId, actor);
     pending.set(req, { id, action });
   });
   app.addHook("onSend", async (req, reply, payload) => {

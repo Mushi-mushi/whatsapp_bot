@@ -106,6 +106,25 @@ describe("administrative audit persistence", () => {
     } finally { await app.close(); }
   });
 
+  it("uses a configured audit actor label for authenticated mutations", async () => {
+    const { store } = setup();
+    const app = Fastify();
+    registerAudit(app, store, "test", "dashboard-main");
+    app.post("/api/reminders", async () => ({ ok: true }));
+    try {
+      const response = await app.inject({ method: "POST", url: "/api/reminders", payload: {} });
+      expect(response.statusCode, response.body).toBe(200);
+      expect(store.list(1).entries[0]).toMatchObject({
+        action: "reminder.create",
+        actor: "dashboard-main",
+        outcome: "succeeded",
+        statusCode: 200,
+      });
+    } finally {
+      await app.close();
+    }
+  });
+
   it("migrates schema six without changing state and preserves completed/unknown records across reopen", () => {
     const directory = mkdtempSync(join(tmpdir(), "admin-audit-"));
     const path = join(directory, "bot.db");

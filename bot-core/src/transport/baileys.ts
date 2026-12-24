@@ -13,7 +13,8 @@ import makeWASocket, {
 } from "@whiskeysockets/baileys";
 import type { Logger } from "pino";
 import QRCode from "qrcode";
-import { rm } from "node:fs/promises";
+import { cp, mkdir, rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { ContactResolver } from "./contacts.js";
 import { phoneFromJid } from "../state/identity.js";
 import type {
@@ -115,9 +116,12 @@ export class BaileysTransport implements Transport {
 
   private async clearAuth(): Promise<void> {
     try {
+      const backup = join(dirname(this.opts.authDir), `auth-pre-relink-${Date.now()}`);
+      await mkdir(dirname(backup), { recursive: true });
+      await cp(this.opts.authDir, backup, { recursive: true, force: true });
       await rm(this.opts.authDir, { recursive: true, force: true });
     } catch (err) {
-      this.opts.logger.error({ err }, "Failed to clear auth dir");
+      this.opts.logger.error({ err }, "Failed to back up and clear auth dir; existing credentials were preserved");
     }
   }
 

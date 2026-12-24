@@ -3,6 +3,7 @@ import type { UserMemoryStore } from "../../state/repos.js";
 import type { IncomingMessage } from "../../transport/types.js";
 import type { ProfileService } from "../profiles/service.js";
 import { ollamaChat, ollamaErrorMessage, ollamaListModels, type OllamaMessage } from "../../util/ollama.js";
+import { sanitizePromptText } from "../../util/prompt-safety.js";
 import { chatKey, mentionedUsers, rememberMessage, senderKey, userContextBlock } from "./user-context.js";
 import type { AskQuotaStore } from "../../state/ask-quota.js";
 
@@ -119,7 +120,7 @@ function personBlock(
   contextLimit: number,
 ): string | null {
   const short = profiler.shortFor(key);
-  if (short) return `About ${displayName} (${role}): ${short}`;
+  if (short) return `About ${sanitizePromptText(displayName, 80)} (${sanitizePromptText(role, 40)}): ${sanitizePromptText(short, 400)}`;
   return userContextBlock(store, key, displayName, contextLimit, role);
 }
 

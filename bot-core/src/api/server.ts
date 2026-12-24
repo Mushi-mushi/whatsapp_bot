@@ -65,6 +65,7 @@ export interface ApiDeps {
   onConfigChange: () => void;
   logger: Logger;
   apiToken?: string;
+  apiActorLabel?: string;
   allowInsecureApi?: boolean;
 }
 
@@ -169,7 +170,7 @@ export async function createApi(deps: ApiDeps): Promise<FastifyInstance> {
   } else {
     deps.logger.warn("API_TOKEN not set — the API and dashboard are UNAUTHENTICATED.");
   }
-  registerAudit(app, deps.audit, deps.apiToken);
+  registerAudit(app, deps.audit, deps.apiToken, deps.apiActorLabel);
 
   registerTriviaRoutes(app, {
     configStore: deps.configStore,

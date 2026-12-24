@@ -5,6 +5,11 @@ import { ConfigSchema, DEFAULT_CONFIG, type BotConfig } from "../src/config/sche
 import { REDACTED, redactSecrets, restoreSecrets } from "../src/config/secrets.js";
 
 describe("ConfigStore.load", () => {
+  it("validates voice-note size and duration limits", () => {
+    expect(ConfigSchema.safeParse({ audioMaxBytes: 1024, audioMaxSeconds: 1 }).success).toBe(true);
+    expect(ConfigSchema.safeParse({ audioMaxBytes: 1023, audioMaxSeconds: 3601 }).success).toBe(false);
+  });
+
   it("validates local service base URLs without exposing internal details", () => {
     for (const field of ["auralisBaseUrl", "ollamaBaseUrl", "paintBaseUrl"]) {
       for (const value of [

@@ -4,6 +4,7 @@ import type { ProfileService } from "../profiles/service.js";
 import { ollamaChat, ollamaErrorMessage, type OllamaMessage } from "../../util/ollama.js";
 import { normalizeName } from "../../router/normalize.js";
 import { chatKey } from "./user-context.js";
+import { sanitizePromptText } from "../../util/prompt-safety.js";
 
 // bot.as <name>: <question> — answer a question in the voice of a profiled person,
 // using the dossier the bot has learned about them. The name and question may be
@@ -84,7 +85,7 @@ export function makeAsUser(userMemory: UserMemoryStore, profiler: ProfileService
     // stored dossier or short briefing.
     const refreshed = await profiler.refresh(match.sender_key, match.name, cfg);
     const profile = refreshed ?? profiler.deepFor(match.sender_key);
-    const persona = profile?.deep?.trim() || profiler.shortFor(match.sender_key);
+    const persona = sanitizePromptText(profile?.deep?.trim() || profiler.shortFor(match.sender_key) || "", 1000);
     if (!persona) {
       await ctx.reply(`I don't know enough about "${match.name}" yet to impersonate them. Let them chat a bit more.`);
       return;

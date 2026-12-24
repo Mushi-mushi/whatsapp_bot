@@ -22,6 +22,8 @@ export interface BotConfig {
   auralisBaseUrl: string;
   transcriptionTimeoutSeconds: number;
   audioDownloadEnabled: boolean;
+  audioMaxBytes: number;
+  audioMaxSeconds: number;
   retentionEnabled: boolean;
   analyticsRetentionDays: number;
   deliveryRetentionDays: number;
@@ -291,7 +293,7 @@ export interface AuditEntry {
   id: number;
   action: AuditAction;
   targetId: string | null;
-  actor: "authenticated-api" | "local-insecure-api";
+  actor: string;
   startedAt: number;
   completedAt: number | null;
   outcome: "succeeded" | "rejected" | "failed" | "unknown";

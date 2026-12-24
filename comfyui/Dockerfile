@@ -13,8 +13,11 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      git wget libgl1 libglib2.0-0 ffmpeg build-essential && \
+      git wget libgl1 libglib2.0-0 ffmpeg build-essential passwd && \
     rm -rf /var/lib/apt/lists/*
+RUN useradd --create-home --uid 1000 app \
+    && mkdir -p /home/app/.cache \
+    && chown -R app:app /home/app
 
 WORKDIR /app
 RUN git init ComfyUI && cd ComfyUI && \
@@ -32,6 +35,9 @@ RUN pip uninstall -y torch torchvision torchaudio || true && \
       --index-url https://download.pytorch.org/whl/nightly/cu128 && \
     pip install --no-cache-dir --no-deps "torchvision==$TORCHVISION_VERSION" \
       --index-url https://download.pytorch.org/whl/nightly/cu128
+
+USER app
+ENV HOME=/home/app
 
 EXPOSE 8188
 CMD ["python", "main.py", "--listen", "--port", "8188"]

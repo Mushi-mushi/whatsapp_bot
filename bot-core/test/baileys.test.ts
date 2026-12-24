@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   loadAuth: vi.fn(),
   version: vi.fn(),
   waVersion: vi.fn(),
+  copyAuth: vi.fn(),
+  mkdir: vi.fn(),
   clearAuth: vi.fn(),
 }));
 
@@ -26,7 +28,11 @@ vi.mock("@whiskeysockets/baileys", () => ({
   fetchLatestWaWebVersion: mocks.waVersion,
   DisconnectReason: { loggedOut: 401 },
 }));
-vi.mock("node:fs/promises", () => ({ rm: mocks.clearAuth }));
+vi.mock("node:fs/promises", () => ({
+  cp: mocks.copyAuth,
+  mkdir: mocks.mkdir,
+  rm: mocks.clearAuth,
+}));
 
 function makeSocket() {
   const ev = new EventEmitter();

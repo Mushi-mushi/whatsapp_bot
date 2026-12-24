@@ -227,6 +227,7 @@ async function main(): Promise<void> {
       contacts,
       logger,
       apiToken: API_TOKEN,
+      apiActorLabel: process.env.API_ACTOR_LABEL,
       allowInsecureApi: process.env.ALLOW_INSECURE_API === "true",
       onConfigChange: reloadConfig,
     },

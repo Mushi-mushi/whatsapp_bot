@@ -29,6 +29,8 @@ export const ConfigSchema = z.object({
   transcriptionTimeoutSeconds: z.number().int().min(5).default(90),
 
   audioDownloadEnabled: z.boolean().default(true),
+  audioMaxBytes: z.number().int().min(1_024).max(25 * 1024 * 1024).default(10 * 1024 * 1024),
+  audioMaxSeconds: z.number().int().min(1).max(3600).default(300),
   retentionEnabled: z.boolean().default(true),
   analyticsRetentionDays: z.number().int().min(1).max(3650).default(90),
   deliveryRetentionDays: z.number().int().min(1).max(3650).default(30),

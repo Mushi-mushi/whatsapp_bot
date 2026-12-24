@@ -7,6 +7,15 @@ export function makeAudioHandler(logger: Logger): Handler {
   return async (ctx) => {
     const cfg = ctx.config;
     if (!cfg.audioDownloadEnabled) return;
+    const audio = ctx.msg.raw.message?.audioMessage;
+    if (typeof audio?.fileLength === "number" && audio.fileLength > cfg.audioMaxBytes) {
+      await ctx.quote("I could not transcribe that voice note because it exceeds the configured size limit.");
+      return;
+    }
+    if (typeof audio?.seconds === "number" && audio.seconds > cfg.audioMaxSeconds) {
+      await ctx.quote("I could not transcribe that voice note because it exceeds the configured duration limit.");
+      return;
+    }
 
     let buffer: Buffer;
     try {

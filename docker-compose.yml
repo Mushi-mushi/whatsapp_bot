@@ -87,7 +87,7 @@ services:
     pids_limit: 1024
     tmpfs:
       - /tmp
-      - /root/.cache
+      - /home/app/.cache
     ports:
       - "127.0.0.1:8188:8188"
     volumes:

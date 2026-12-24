@@ -3,6 +3,7 @@ import type { BotConfig } from "../../config/schema.js";
 import type { UserMemoryStore, UserProfile, UserProfileStore } from "../../state/repos.js";
 import { JobCancelledError, type BackgroundJobs, type JobControl } from "../../router/jobs.js";
 import { ollamaChat } from "../../util/ollama.js";
+import { sanitizePromptText } from "../../util/prompt-safety.js";
 
 // Need at least a few messages before a profile is worth generating.
 const MIN_MESSAGES = 4;
@@ -120,7 +121,7 @@ export class ProfileService {
       .filter(Boolean);
     const previousDossier = [...new Set(existing)].join("\n\n");
     const lines = recent
-      .map((m) => m.message.replace(/\s+/g, " ").trim())
+      .map((m) => sanitizePromptText(m.message, MAX_MSG_LEN))
       .filter(Boolean)
       .map((m) => `- "${m.length > MAX_MSG_LEN ? `${m.slice(0, MAX_MSG_LEN)}…` : m}"`)
       .join("\n");

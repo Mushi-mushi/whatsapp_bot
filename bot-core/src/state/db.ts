@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
-export const DATABASE_SCHEMA_VERSION = 17;
+export const DATABASE_SCHEMA_VERSION = 18;
 
 // Single SQLite database (WAL) for config, dedup, and analytics.
 export function openDatabase(path: string): Database.Database {
@@ -302,7 +302,7 @@ function migrate(db: Database.Database): void {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           action TEXT NOT NULL,
           target_id TEXT,
-          actor TEXT NOT NULL CHECK(actor IN ('authenticated-api', 'local-insecure-api')),
+          actor TEXT NOT NULL CHECK(length(actor) BETWEEN 1 AND 200),
           started_at INTEGER NOT NULL,
           completed_at INTEGER,
           outcome TEXT NOT NULL CHECK(outcome IN ('succeeded', 'rejected', 'failed', 'unknown')),
@@ -498,6 +498,28 @@ function migrate(db: Database.Database): void {
           badge_id TEXT NOT NULL
         );
         PRAGMA user_version = 17;
+      `);
+    })();
+  }
+  if (version < 18) {
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE admin_audit_v18 (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          action TEXT NOT NULL,
+          target_id TEXT,
+          actor TEXT NOT NULL CHECK(length(actor) BETWEEN 1 AND 200),
+          started_at INTEGER NOT NULL,
+          completed_at INTEGER,
+          outcome TEXT NOT NULL CHECK(outcome IN ('succeeded', 'rejected', 'failed', 'unknown')),
+          status_code INTEGER CHECK(status_code BETWEEN 100 AND 599)
+        );
+        INSERT INTO admin_audit_v18 (id, action, target_id, actor, started_at, completed_at, outcome, status_code)
+          SELECT id, action, target_id, actor, started_at, completed_at, outcome, status_code FROM admin_audit;
+        DROP TABLE admin_audit;
+        ALTER TABLE admin_audit_v18 RENAME TO admin_audit;
+        CREATE INDEX idx_admin_audit_started ON admin_audit(started_at, id);
+        PRAGMA user_version = 18;
       `);
     })();
   }

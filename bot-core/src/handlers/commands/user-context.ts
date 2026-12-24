@@ -4,6 +4,7 @@ import type { BotConfig } from "../../config/schema.js";
 import type { ProfileService } from "../profiles/service.js";
 import { normalizeName } from "../../router/normalize.js";
 import { memoryKey } from "../../state/identity.js";
+import { sanitizePromptText } from "../../util/prompt-safety.js";
 
 const MAX_MSG_LEN = 200;
 
@@ -37,7 +38,7 @@ export function rememberMessage(
 function sampleLines(store: UserMemoryStore, senderKey: string, limit: number): string[] {
   return store
     .recentFor(senderKey, limit)
-    .map((m) => m.message.replace(/\s+/g, " ").trim())
+    .map((m) => sanitizePromptText(m.message, MAX_MSG_LEN))
     .filter((m) => m.length > 0)
     .map((m) => (m.length > MAX_MSG_LEN ? `${m.slice(0, MAX_MSG_LEN)}…` : m));
 }

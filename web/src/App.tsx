@@ -44,7 +44,7 @@ const TAB_FIELDS: Record<Tab, (keyof BotConfig)[]> = {
   general: [
     "transcriptionEnabled", "audioDownloadEnabled", "acknowledgeMedia", "deleteInstagramPosts",
     "instagramDeleteSenders", "respondToOwnCommands", "botReplyPrefix", "auralisBaseUrl",
-    "transcriptionTimeoutSeconds", "siestaMaxCalls",
+    "transcriptionTimeoutSeconds", "audioMaxBytes", "audioMaxSeconds", "siestaMaxCalls",
     "retentionEnabled", "analyticsRetentionDays", "deliveryRetentionDays", "memoryRetentionDays",
   ],
   access: ["approvedSenders", "achievementChats", "achievementTimezone"],
