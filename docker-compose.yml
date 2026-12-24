@@ -6,6 +6,15 @@ services:
       context: .
       dockerfile: bot-core/Dockerfile
     restart: always
+    read_only: true
+    init: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - "ALL"
+    pids_limit: 256
+    tmpfs:
+      - /tmp
     environment:
       # Set to link by pairing code on first login (digits only, with country code).
       # Leave unset to use QR (shown in the dashboard).
@@ -26,7 +35,6 @@ services:
       - ${BACKUP_HOST_DIR:-../whatsapp_bot_backups}:/backups
     expose:
       - "5000"
-    init: true
     stop_grace_period: 35s
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health',{headers:{Authorization:'Bearer '+process.env.API_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -40,11 +48,27 @@ services:
       context: .
       dockerfile: web/Dockerfile
     restart: always
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - "ALL"
+    pids_limit: 128
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
     depends_on:
       bot-core:
         condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
 
   # Core ComfyUI (bot.paint backend). Always-on via restart policy; reuses the
   # host model/IO/workflow folders via bind mounts. Set COMFYUI_DIR to your
@@ -52,6 +76,15 @@ services:
   comfyui:
     build: ./comfyui
     restart: unless-stopped
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - "ALL"
+    pids_limit: 1024
+    tmpfs:
+      - /tmp
+      - /root/.cache
     ports:
       - "127.0.0.1:8188:8188"
     volumes:
