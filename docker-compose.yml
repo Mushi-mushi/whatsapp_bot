@@ -6,6 +6,9 @@ services:
       context: .
       dockerfile: bot-core/Dockerfile
     restart: always
+    depends_on:
+      comfyui:
+        condition: service_started
     read_only: true
     init: true
     security_opt:

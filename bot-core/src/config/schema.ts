@@ -78,7 +78,7 @@ export const ConfigSchema = z.object({
   // Local image generation via ComfyUI (bot.paint).
   paintEnabled: z.boolean().default(false),
   paintBaseUrl: serviceBaseUrl("ComfyUI base URL must be an HTTP(S) URL without credentials or fragments.")
-    .default("http://host.docker.internal:8188"),
+    .default("http://comfyui:8188"),
   paintCheckpoint: z.string().default("RealVisXL_V4.0.safetensors"),
   // Flux all-in-one checkpoint used when a prompt asks for the `flux` model.
   paintFluxCheckpoint: z.string().default("flux1-dev-fp8.safetensors"),

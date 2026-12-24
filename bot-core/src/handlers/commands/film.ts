@@ -114,6 +114,6 @@ export const film: Handler = async (ctx) => {
     await runAndSendVideo(ctx, base, workflow, parsed.text);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    await ctx.reply(`Couldn't generate that video: ${msg}. Is ComfyUI running at ${cfg.paintBaseUrl}?`);
+    await ctx.reply(`Couldn't generate that video: ${msg}. Is ComfyUI running?`);
   }
 };

@@ -31,7 +31,7 @@ export function PaintCard({ config, onChange }: Props) {
           label="Backend URL (ComfyUI)"
           hint="ComfyUI API base (default port 8188)"
           value={config.paintBaseUrl}
-          placeholder="http://host.docker.internal:8188"
+          placeholder="http://comfyui:8188"
           onChange={(v) => onChange({ paintBaseUrl: v })}
         />
         <div className="flex items-center justify-between gap-3 pt-2">

@@ -116,7 +116,7 @@ export const paint: Handler = async (ctx) => {
       await repaint(ctx, base, prompt, seed, quoted);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      await ctx.reply(`Couldn't repaint that: ${msg}. Is ComfyUI running at ${cfg.paintBaseUrl}?`);
+      await ctx.reply(`Couldn't repaint that: ${msg}. Is ComfyUI running?`);
     }
     return;
   }
@@ -141,7 +141,7 @@ export const paint: Handler = async (ctx) => {
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    await ctx.reply(`Couldn't paint that: ${msg}. Is ComfyUI running at ${cfg.paintBaseUrl}?`);
+    await ctx.reply(`Couldn't paint that: ${msg}. Is ComfyUI running?`);
   }
 };
 
