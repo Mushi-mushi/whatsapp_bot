@@ -10,6 +10,33 @@ import { chatKey, senderKey } from "./user-context.js";
 export function makeProfile(userMemory: UserMemoryStore, profiler: ProfileService): Handler {
   return async (ctx) => {
     const cfg = ctx.config;
+    const rawTarget = ctx.args.trim();
+    const forgetMatch = /^forget(?:\s+(.+))?$/i.exec(rawTarget);
+    if (forgetMatch) {
+      const requestedName = forgetMatch[1]?.trim();
+      if (!requestedName || /^me$/i.test(requestedName)) {
+        const key = senderKey(ctx.msg);
+        profiler.forget(key);
+        await ctx.reply("🧹 I forgot your learned profile and stored messages in this chat.");
+        return;
+      }
+      if (!ctx.msg.fromMe) {
+        await ctx.reply("Only the bot owner can forget another person's profile. Use `bot.profile forget` to forget yourself.");
+        return;
+      }
+      const nameNorm = normalizeName(requestedName);
+      const matches = userMemory.usersForNameInChat(nameNorm, chatKey(ctx.msg));
+      if (matches.length !== 1) {
+        await ctx.reply(matches.length > 1
+          ? `More than one person is called "${requestedName}" in this chat.`
+          : `I haven't heard from anyone called "${requestedName}" in this chat yet.`);
+        return;
+      }
+      profiler.forget(matches[0].sender_key);
+      await ctx.reply(`🧹 I forgot ${matches[0].name}'s learned profile and stored messages in this chat.`);
+      return;
+    }
+
     if (!cfg.userMemoryEnabled) {
       await ctx.reply("User memory is currently disabled, so I'm not learning about anyone.");
       return;

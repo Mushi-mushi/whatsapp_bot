@@ -49,7 +49,7 @@ export const COMMAND_CATALOGUE = {
   },
   models: { description: "list the installed AI models", usage: "", aliases: [{ trigger: "bot.models" }], execution: "inline" },
   as_user: { description: "reply in the voice of a profiled person", usage: "<name>: <question>", aliases: [{ trigger: "bot.as" }], execution: "background" },
-  profile: { description: "what I've learned about someone here", usage: "[name]", aliases: [{ trigger: "bot.profile" }], execution: "background" },
+  profile: { description: "what I've learned about someone here", usage: "[name|forget [name]]", aliases: [{ trigger: "bot.profile" }], execution: "background" },
   seen: { description: "when someone was last active in this chat", usage: "<name>", aliases: [{ trigger: "bot.seen" }], execution: "inline" },
   whoami: { description: "how I identify you (name + owner)", usage: "", aliases: [{ trigger: "bot.whoami" }], execution: "inline" },
   tell: { description: "leave a message for a known person in this chat", usage: "<name>: <message>", aliases: [{ trigger: "bot.tell" }], execution: "inline" },

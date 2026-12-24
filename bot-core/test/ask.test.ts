@@ -280,6 +280,44 @@ describe("bot.ask.raw skips profile injection", () => {
       await makeProfile(userMemory, profiler)(ctx);
       expect(sendText.mock.calls[0][1]).toContain("MY DOSSIER");
     });
+
+      it("lets a sender forget themselves only in the current chat", async () => {
+        const { userMemory, profiles, profiler } = setup();
+        const localKey = memoryKey("c@g.us", "34600000001");
+        const otherKey = memoryKey("other@g.us", "34600000001");
+        userMemory.record(localKey, "Alice", "Group", "local secret", 50);
+        userMemory.record(otherKey, "Alice", "Other", "other secret", 50);
+        profiles.upsert({ sender_key: localKey, name: "Alice", deep: "LOCAL DOSSIER", short: "local", last_profiled_id: 1 });
+        profiles.upsert({ sender_key: otherKey, name: "Alice", deep: "OTHER DOSSIER", short: "other", last_profiled_id: 1 });
+
+        const { ctx, sendText } = makeCtxWithReply("forget");
+        await makeProfile(userMemory, profiler)(ctx);
+
+        expect(sendText.mock.calls[0][1]).toContain("forgot your learned profile");
+        expect(userMemory.recentFor(localKey, 50)).toEqual([]);
+        expect(profiler.deepFor(localKey)).toBeNull();
+        expect(userMemory.recentFor(otherKey, 50)).toHaveLength(1);
+        expect(profiler.deepFor(otherKey)?.deep).toBe("OTHER DOSSIER");
+      });
+
+      it("lets only the owner forget a named person", async () => {
+        const { userMemory, profiles, profiler } = setup();
+        const bobKey = memoryKey("c@g.us", "34600000002");
+        userMemory.record(bobKey, "Bob", "Group", "bob secret", 50);
+        profiles.upsert({ sender_key: bobKey, name: "Bob", deep: "BOB DOSSIER", short: "bob", last_profiled_id: 1 });
+
+        const denied = makeCtxWithReply("forget Bob");
+        await makeProfile(userMemory, profiler)(denied.ctx);
+        expect(denied.sendText.mock.calls[0][1]).toContain("Only the bot owner");
+        expect(profiler.deepFor(bobKey)?.deep).toBe("BOB DOSSIER");
+
+        const owner = makeCtxWithReply("forget Bob");
+        owner.ctx.msg.fromMe = true;
+        await makeProfile(userMemory, profiler)(owner.ctx);
+        expect(owner.sendText.mock.calls[0][1]).toContain("forgot Bob");
+        expect(profiler.deepFor(bobKey)).toBeNull();
+        expect(userMemory.recentFor(bobKey, 50)).toEqual([]);
+      });
   });
 
   it("omits profile context when invoked as bot.ask.raw", async () => {
