@@ -10,7 +10,7 @@ export function useStatusStream(): Status | null {
 
   useEffect(() => {
     const controller = new AbortController();
-    setStatus(null);
+    const clearTimer = setTimeout(() => setStatus(null), 0);
     let retry: ReturnType<typeof setTimeout> | undefined;
     const connect = async () => {
       try {
@@ -63,6 +63,7 @@ export function useStatusStream(): Status | null {
     };
     void connect();
     return () => {
+      clearTimeout(clearTimer);
       controller.abort();
       clearTimeout(retry);
     };

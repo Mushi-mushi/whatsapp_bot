@@ -29,7 +29,8 @@ export function TriviaSettings() {
     onSuccess: () => { setNotice("Category available again."); void client.invalidateQueries({ queryKey: ["trivia-settings"] }); },
   });
   const busy = ban.isPending || unban.isPending;
-  const activeBans = settings.data?.bans.filter((entry) => entry.chatId === selectedChat && entry.until > Date.now()) ?? [];
+  const activeBans = settings.data?.bans.filter((entry) =>
+    entry.chatId === selectedChat && entry.until > (settings.data?.sampledAt ?? 0)) ?? [];
   const reset = () => { setNotice(""); ban.reset(); unban.reset(); };
   const selectClass = "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm";
 

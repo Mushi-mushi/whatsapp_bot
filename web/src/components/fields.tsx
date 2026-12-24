@@ -77,6 +77,8 @@ export function NumberField({
   const id = useId();
   const [text, setText] = useState(String(value));
   const setErrors = useContext(FieldValidation)?.setErrors;
+  // Controlled drafts must replace their text immediately when the parent reloads or saves.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setText(String(value)), [value]);
   const number = Number(text);
   const error = text.trim() === "" || !Number.isFinite(number) ? "Enter a number."

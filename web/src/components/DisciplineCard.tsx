@@ -36,7 +36,7 @@ export function DisciplineCard({ chats }: { chats: ChatIdentity[] }) {
   const [resetAllChats, setResetAllChats] = useState(false);
 
   const chatNames = useMemo(() => new Map(chats.map((c) => [c.id, c.name])), [chats]);
-  const contactList = contacts.data?.contacts ?? [];
+  const contactList = useMemo(() => contacts.data?.contacts ?? [], [contacts.data?.contacts]);
   const contactByJid = useMemo(
     () => new Map(contactList.map((c) => [c.jid, c.name])),
     [contactList],

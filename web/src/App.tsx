@@ -110,9 +110,12 @@ function Dashboard() {
 
   useEffect(() => {
     if (configQuery.data && !dirty && !hasInvalidFields) {
-      setDraft(configQuery.data.config);
-      setBaseline(configQuery.data.config);
-      setRevision(configQuery.data.revision);
+      const timer = setTimeout(() => {
+        setDraft(configQuery.data.config);
+        setBaseline(configQuery.data.config);
+        setRevision(configQuery.data.revision);
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [configQuery.data, dirty, hasInvalidFields]);
 

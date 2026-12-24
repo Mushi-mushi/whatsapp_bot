@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type BillingCustomer, type BillingResponse } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -30,14 +30,8 @@ export function BillingCard() {
   const [senderId, setSenderId] = useState("");
   const [amount, setAmount] = useState("");
   const [notice, setNotice] = useState("");
-  const selected = customers.find((customer) => customer.senderId === senderId) ?? null;
+  const selected = customers.find((customer) => customer.senderId === senderId) ?? customers[0] ?? null;
   const cents = chargeCents(amount);
-
-  useEffect(() => {
-    if (customers.length > 0 && !customers.some((customer) => customer.senderId === senderId)) {
-      setSenderId(customers[0].senderId);
-    }
-  }, [customers, senderId]);
 
   const updateCustomer = (customer: BillingCustomer) => {
     queryClient.setQueryData<BillingResponse>(["billing"], (current) => current && ({
@@ -47,7 +41,7 @@ export function BillingCard() {
     }));
   };
   const charge = useMutation({
-    mutationFn: () => api.addBillingCharge({ senderId, amountCents: cents! }),
+    mutationFn: () => api.addBillingCharge({ senderId: selected?.senderId ?? "", amountCents: cents! }),
     onSuccess: ({ customer }) => {
       updateCustomer(customer);
       setNotice(`Added ${euro.format(cents! / 100)} to ${customer.name}'s fake bill.`);
@@ -55,7 +49,7 @@ export function BillingCard() {
     },
   });
   const payment = useMutation({
-    mutationFn: () => api.removeBillingDebt({ senderId, amountCents: cents! }),
+    mutationFn: () => api.removeBillingDebt({ senderId: selected?.senderId ?? "", amountCents: cents! }),
     onSuccess: ({ customer }) => {
       updateCustomer(customer);
       setNotice(`Removed ${euro.format(cents! / 100)} from ${customer.name}'s fake bill.`);

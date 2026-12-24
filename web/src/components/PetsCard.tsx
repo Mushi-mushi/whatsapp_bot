@@ -212,10 +212,14 @@ function PetEditor({ group, data, onDirty, onPending, onSaved, onStatus }: {
 }
 
 export function EvolutionTimer({ evolution }: { evolution: NonNullable<PetGroup["pet"]>["evolution"] }) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    const initial = setTimeout(() => setNow(Date.now()), 0);
     const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
   }, []);
   if (!evolution.nextForm) return <p className="text-sm">Final form unlocked!</p>;
   const age = Math.max(0, now - evolution.sampledAt);

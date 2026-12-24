@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type ChatLeaderboards, type LeaderboardEntry, type TrophyEntry, type TrophyHistoryEntry } from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
@@ -94,12 +94,6 @@ export function LeaderboardsCard() {
   });
 
   const chats = query.data?.chats ?? [];
-  useEffect(() => {
-    if (chats.length > 0 && !chats.some((c) => c.chatId === selectedChatId)) {
-      setSelectedChatId(chats[0].chatId);
-    }
-  }, [chats, selectedChatId]);
-
   const activeChat: ChatLeaderboards | undefined =
     chats.find((c) => c.chatId === selectedChatId) ?? chats[0];
 
