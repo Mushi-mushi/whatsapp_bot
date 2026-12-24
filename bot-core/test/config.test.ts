@@ -5,6 +5,26 @@ import { ConfigSchema, DEFAULT_CONFIG, type BotConfig } from "../src/config/sche
 import { REDACTED, redactSecrets, restoreSecrets } from "../src/config/secrets.js";
 
 describe("ConfigStore.load", () => {
+  it("validates local service base URLs without exposing internal details", () => {
+    for (const field of ["auralisBaseUrl", "ollamaBaseUrl", "paintBaseUrl"]) {
+      for (const value of [
+        "ftp://example.com",
+        "not-a-url",
+        "https://user:password@example.com",
+        "http://localhost:11434#fragment",
+      ]) {
+        expect(ConfigSchema.safeParse({ [field]: value }).success, `${field}=${value}`).toBe(false);
+      }
+      for (const value of [
+        "http://host.docker.internal:11434",
+        "http://127.0.0.1:11434",
+        "https://service.example.com",
+      ]) {
+        expect(ConfigSchema.safeParse({ [field]: value }).success, `${field}=${value}`).toBe(true);
+      }
+    }
+  });
+
   it("defaults, validates and persists configurable command limits", () => {
     const db = openDatabase(":memory:");
     try {

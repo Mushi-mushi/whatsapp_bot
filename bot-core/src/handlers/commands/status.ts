@@ -30,8 +30,8 @@ export const status: Handler = async (ctx) => {
     conn.me ? `• Linked: ${conn.me.split(":")[0].split("@")[0]}` : "• Linked: (none)",
     `• Transcription: ${cfg.transcriptionEnabled ? "on" : "off"} (${cfg.transcriptionProvider})`,
     `• Media ack: ${cfg.acknowledgeMedia ? "on" : "off"}`,
-    `• Ollama: ${ollamaState} - ${ollama.detail} (${ollamaBase})`,
-    `• ComfyUI: ${comfyState} - ${comfy.detail} (${comfyBase})`,
+    `• Ollama: ${ollamaState} - ${ollama.detail}`,
+    `• ComfyUI: ${comfyState} - ${comfy.detail}`,
     `• Approved chats: ${cfg.approvedSenders.length}`,
     `• Commands: ${Object.keys(cfg.commands).length}`,
   ];

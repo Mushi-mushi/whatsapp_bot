@@ -3,12 +3,29 @@ import { defaultCommands } from "../router/commands.js";
 import type { BotConfig } from "../../../shared/api.js";
 export type { BotConfig } from "../../../shared/api.js";
 
+export function serviceBaseUrl(message: string): z.ZodString {
+  return z.string().superRefine((raw, ctx) => {
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      ctx.addIssue({ code: "custom", message });
+      return;
+    }
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      url.hash || !url.hostname) {
+      ctx.addIssue({ code: "custom", message });
+    }
+  });
+}
+
 // Single source of truth for the bot configuration schema.
 // Shared by the API (validation) and the runtime — no more dual-schema drift.
 export const ConfigSchema = z.object({
   transcriptionEnabled: z.boolean().default(true),
   transcriptionProvider: z.string().default("auralis"),
-  auralisBaseUrl: z.string().default("http://host.docker.internal:8000"),
+  auralisBaseUrl: serviceBaseUrl("Auralis base URL must be an HTTP(S) URL without credentials or fragments.")
+    .default("http://host.docker.internal:8000"),
   transcriptionTimeoutSeconds: z.number().int().min(5).default(90),
 
   audioDownloadEnabled: z.boolean().default(true),
@@ -20,7 +37,8 @@ export const ConfigSchema = z.object({
   askEnabled: z.boolean().default(true),
   askMaxCalls: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(10),
   siestaMaxCalls: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(1),
-  ollamaBaseUrl: z.string().default("http://host.docker.internal:11434"),
+  ollamaBaseUrl: serviceBaseUrl("Ollama base URL must be an HTTP(S) URL without credentials or fragments.")
+    .default("http://host.docker.internal:11434"),
   ollamaModel: z.string().default("glm-4.7-flash:latest"),
   ollamaTimeoutSeconds: z.number().int().min(5).default(120),
   // How long Ollama keeps the model loaded after a request ("30m", "1h", "-1" =
@@ -58,7 +76,8 @@ export const ConfigSchema = z.object({
 
   // Local image generation via ComfyUI (bot.paint).
   paintEnabled: z.boolean().default(false),
-  paintBaseUrl: z.string().default("http://host.docker.internal:8188"),
+  paintBaseUrl: serviceBaseUrl("ComfyUI base URL must be an HTTP(S) URL without credentials or fragments.")
+    .default("http://host.docker.internal:8188"),
   paintCheckpoint: z.string().default("RealVisXL_V4.0.safetensors"),
   // Flux all-in-one checkpoint used when a prompt asks for the `flux` model.
   paintFluxCheckpoint: z.string().default("flux1-dev-fp8.safetensors"),
